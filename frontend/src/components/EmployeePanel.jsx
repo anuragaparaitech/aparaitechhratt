@@ -1016,7 +1016,11 @@ function EmployeePanel({ currentUser, setCurrentUser, showToast, onNavigate }) {
         initialTab={profileTab}
         onUpdated={(updated) => {
           if (updated) {
-            setCurrentUser(prev => ({ ...prev, ...updated }))
+            const next = { ...currentUser, ...updated }
+            setCurrentUser(next)
+            try {
+              localStorage.setItem('aparaitech_current_user', JSON.stringify(next))
+            } catch (e) {}
           }
           faceAPI.get(currentUser.email).then(d => {
             if (d.success && d.enrolled) setEnrolledFaceUrl(d.faceImageUrl)

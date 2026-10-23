@@ -397,6 +397,18 @@ function App() {
     showToast(`🔓 Welcome back, ${user.name}!`, '#22c55e')
   }
 
+  const handleUpdateCurrentUser = (val) => {
+    setCurrentUser(prev => {
+      const next = typeof val === 'function' ? val(prev) : (val ? { ...prev, ...val } : null)
+      if (next) {
+        try {
+          localStorage.setItem('aparaitech_current_user', JSON.stringify(next))
+        } catch (e) {}
+      }
+      return next
+    })
+  }
+
   const handleLogout = () => {
     setCurrentUser(null)
     localStorage.removeItem('aparaitech_current_user')
@@ -1011,10 +1023,7 @@ function App() {
                   {activeTab === 'attendance' && (
                     <EmployeePanel
                       currentUser={currentUser}
-                      setCurrentUser={(updatedUser) => {
-                        setCurrentUser(updatedUser)
-                        localStorage.setItem('aparaitech_current_user', JSON.stringify(updatedUser))
-                      }}
+                      setCurrentUser={handleUpdateCurrentUser}
                       showToast={showToast}
                       onNavigate={(tab) => setActiveTab(tab)}
                     />
@@ -1127,10 +1136,7 @@ function App() {
                   {activeTab === 'attendance' && (
                     <EmployeePanel
                       currentUser={currentUser}
-                      setCurrentUser={(updatedUser) => {
-                        setCurrentUser(updatedUser)
-                        localStorage.setItem('aparaitech_current_user', JSON.stringify(updatedUser))
-                      }}
+                      setCurrentUser={handleUpdateCurrentUser}
                       showToast={showToast}
                       onNavigate={(tab) => setActiveTab(tab)}
                     />

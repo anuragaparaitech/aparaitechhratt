@@ -60,15 +60,27 @@ function SoftwareProjectManager({ currentUser, showToast }) {
   const [editTeamTab, setEditTeamTab] = useState('devs')
   const [editTeamSearch, setEditTeamSearch] = useState('')
 
-  const isManagerOrAdmin = currentUser?.role === 'admin' ||
+  // Any Software Development employee (Development, Software Development, developer role, engineer, tech lead, management, or admin) has full team member assignment and project management rights!
+  const isManagerOrAdmin = Boolean(
+    currentUser?.role === 'admin' ||
     currentUser?.role === 'manager' ||
     currentUser?.role === 'hr' ||
-    currentUser?.email === 'anunand2004@gmail.com' ||
-    currentUser?.email === 'rajputaashu204@gmail.com' ||
+    currentUser?.role === 'developer' ||
+    (currentUser?.department || '').toLowerCase().includes('development') ||
+    (currentUser?.department || '').toLowerCase().includes('software') ||
+    (currentUser?.designation || '').toLowerCase().includes('developer') ||
+    (currentUser?.designation || '').toLowerCase().includes('software') ||
+    (currentUser?.designation || '').toLowerCase().includes('engineer') ||
+    (currentUser?.designation || '').toLowerCase().includes('lead') ||
+    currentUser?.email?.toLowerCase() === 'anunand2004@gmail.com' ||
+    currentUser?.email?.toLowerCase() === 'anurag.aparaitech@gmail.com' ||
+    currentUser?.email?.toLowerCase() === 'rajputaashu204@gmail.com' ||
     String(currentUser?.empId) === '7017' ||
     String(currentUser?.empId) === 'AP7017' ||
     String(currentUser?.empId) === '7096' ||
-    String(currentUser?.empId) === 'AP7096'
+    String(currentUser?.empId) === 'AP7096' ||
+    String(currentUser?.empId) === '0000'
+  )
 
   useEffect(() => {
     fetchProjects()
@@ -100,7 +112,7 @@ function SoftwareProjectManager({ currentUser, showToast }) {
     }
   }
 
-  // Filter software developers, technical staff, and Ashvini Rajput
+  // Filter software developers, technical staff, and all development employees
   const availableDevs = employees.filter(e => {
     const dept = (e.department || '').toLowerCase()
     const desig = (e.designation || '').toLowerCase()
@@ -111,16 +123,24 @@ function SoftwareProjectManager({ currentUser, showToast }) {
     return (
       dept.includes('development') ||
       dept.includes('software') ||
+      dept.includes('eng') ||
       role === 'developer' ||
       role === 'intern' ||
       desig.includes('software') ||
       desig.includes('developer') ||
       desig.includes('engineer') ||
       desig.includes('intern') ||
+      desig.includes('lead') ||
       email === 'rajputaashu204@gmail.com' ||
+      email === 'anunand2004@gmail.com' ||
+      email === 'anurag.aparaitech@gmail.com' ||
       name.includes('ashvini') ||
+      name.includes('anurag') ||
       empId === 'AP7096' ||
-      empId === '7096'
+      empId === '7096' ||
+      empId === 'AP7017' ||
+      empId === '7017' ||
+      empId === '0000'
     )
   })
 
@@ -137,12 +157,25 @@ function SoftwareProjectManager({ currentUser, showToast }) {
     setIsAssignOpen(true)
   }
 
-  // Toggle member in Quick Assign modal
+  // Toggle member in Quick Assign modal (matched by email or empId)
   const toggleAssignModalMember = (emp) => {
     setAssignModalTeam(prev => {
-      const exists = prev.some(m => m.email?.toLowerCase() === emp.email?.toLowerCase())
+      const empEmail = (emp.email || '').toLowerCase().trim()
+      const empIdStr = String(emp.empId || '').trim().toUpperCase()
+      const exists = prev.some(m => {
+        const mEmail = (m.email || '').toLowerCase().trim()
+        const mEmpId = String(m.empId || '').trim().toUpperCase()
+        return (empEmail && mEmail && mEmail === empEmail) || (empIdStr && mEmpId && mEmpId === empIdStr)
+      })
+
       if (exists) {
-        return prev.filter(m => m.email?.toLowerCase() !== emp.email?.toLowerCase())
+        return prev.filter(m => {
+          const mEmail = (m.email || '').toLowerCase().trim()
+          const mEmpId = String(m.empId || '').trim().toUpperCase()
+          const matchEmail = empEmail && mEmail && mEmail === empEmail
+          const matchEmpId = empIdStr && mEmpId && mEmpId === empIdStr
+          return !(matchEmail || matchEmpId)
+        })
       } else {
         return [...prev, {
           empId: emp.empId || 'DEV',
@@ -155,7 +188,7 @@ function SoftwareProjectManager({ currentUser, showToast }) {
   }
 
   const updateAssignModalRole = (email, role) => {
-    setAssignModalTeam(prev => prev.map(m => m.email === email ? { ...m, role } : m))
+    setAssignModalTeam(prev => prev.map(m => (m.email || '').toLowerCase().trim() === (email || '').toLowerCase().trim() ? { ...m, role } : m))
   }
 
   const handleSaveAssignedTeam = async () => {
@@ -184,12 +217,25 @@ function SoftwareProjectManager({ currentUser, showToast }) {
     }
   }
 
-  // Toggle member in New Project form
+  // Toggle member in New Project form (matched by email or empId)
   const toggleNewMember = (emp) => {
     setNewAssignedTeam(prev => {
-      const exists = prev.some(m => m.email?.toLowerCase() === emp.email?.toLowerCase())
+      const empEmail = (emp.email || '').toLowerCase().trim()
+      const empIdStr = String(emp.empId || '').trim().toUpperCase()
+      const exists = prev.some(m => {
+        const mEmail = (m.email || '').toLowerCase().trim()
+        const mEmpId = String(m.empId || '').trim().toUpperCase()
+        return (empEmail && mEmail && mEmail === empEmail) || (empIdStr && mEmpId && mEmpId === empIdStr)
+      })
+
       if (exists) {
-        return prev.filter(m => m.email?.toLowerCase() !== emp.email?.toLowerCase())
+        return prev.filter(m => {
+          const mEmail = (m.email || '').toLowerCase().trim()
+          const mEmpId = String(m.empId || '').trim().toUpperCase()
+          const matchEmail = empEmail && mEmail && mEmail === empEmail
+          const matchEmpId = empIdStr && mEmpId && mEmpId === empIdStr
+          return !(matchEmail || matchEmpId)
+        })
       } else {
         return [...prev, {
           empId: emp.empId || 'DEV',
@@ -202,17 +248,30 @@ function SoftwareProjectManager({ currentUser, showToast }) {
   }
 
   const updateNewMemberRole = (email, role) => {
-    setNewAssignedTeam(prev => prev.map(m => m.email === email ? { ...m, role } : m))
+    setNewAssignedTeam(prev => prev.map(m => (m.email || '').toLowerCase().trim() === (email || '').toLowerCase().trim() ? { ...m, role } : m))
   }
 
-  // Toggle member in Edit Project form
+  // Toggle member in Edit Project form (matched by email or empId)
   const toggleEditMember = (emp) => {
     setEditForm(prev => {
       const currentTeam = prev.assignedTeam || []
-      const exists = currentTeam.some(m => m.email?.toLowerCase() === emp.email?.toLowerCase())
+      const empEmail = (emp.email || '').toLowerCase().trim()
+      const empIdStr = String(emp.empId || '').trim().toUpperCase()
+      const exists = currentTeam.some(m => {
+        const mEmail = (m.email || '').toLowerCase().trim()
+        const mEmpId = String(m.empId || '').trim().toUpperCase()
+        return (empEmail && mEmail && mEmail === empEmail) || (empIdStr && mEmpId && mEmpId === empIdStr)
+      })
+
       let updated
       if (exists) {
-        updated = currentTeam.filter(m => m.email?.toLowerCase() !== emp.email?.toLowerCase())
+        updated = currentTeam.filter(m => {
+          const mEmail = (m.email || '').toLowerCase().trim()
+          const mEmpId = String(m.empId || '').trim().toUpperCase()
+          const matchEmail = empEmail && mEmail && mEmail === empEmail
+          const matchEmpId = empIdStr && mEmpId && mEmpId === empIdStr
+          return !(matchEmail || matchEmpId)
+        })
       } else {
         updated = [...currentTeam, {
           empId: emp.empId || 'DEV',
@@ -228,7 +287,7 @@ function SoftwareProjectManager({ currentUser, showToast }) {
   const updateEditMemberRole = (email, role) => {
     setEditForm(prev => ({
       ...prev,
-      assignedTeam: (prev.assignedTeam || []).map(m => m.email === email ? { ...m, role } : m)
+      assignedTeam: (prev.assignedTeam || []).map(m => (m.email || '').toLowerCase().trim() === (email || '').toLowerCase().trim() ? { ...m, role } : m)
     }))
   }
 
@@ -1259,12 +1318,22 @@ function SoftwareProjectManager({ currentUser, showToast }) {
                     }
 
                     return filtered.map(emp => {
-                      const isSelected = newAssignedTeam.some(m => m.email?.toLowerCase() === emp.email?.toLowerCase())
-                      const memberObj = newAssignedTeam.find(m => m.email?.toLowerCase() === emp.email?.toLowerCase())
+                      const empEmail = (emp.email || '').toLowerCase().trim()
+                      const empIdStr = String(emp.empId || '').trim().toUpperCase()
+                      const isSelected = newAssignedTeam.some(m => {
+                        const mEmail = (m.email || '').toLowerCase().trim()
+                        const mEmpId = String(m.empId || '').trim().toUpperCase()
+                        return (empEmail && mEmail && mEmail === empEmail) || (empIdStr && mEmpId && mEmpId === empIdStr)
+                      })
+                      const memberObj = newAssignedTeam.find(m => {
+                        const mEmail = (m.email || '').toLowerCase().trim()
+                        const mEmpId = String(m.empId || '').trim().toUpperCase()
+                        return (empEmail && mEmail && mEmail === empEmail) || (empIdStr && mEmpId && mEmpId === empIdStr)
+                      })
 
                       return (
                         <div
-                          key={emp.email}
+                          key={emp.email || emp.empId}
                           style={{
                             background: isSelected ? '#f0f9ff' : '#ffffff',
                             border: `1.5px solid ${isSelected ? '#0284c7' : '#e2e8f0'}`,
@@ -1276,18 +1345,21 @@ function SoftwareProjectManager({ currentUser, showToast }) {
                             gap: '8px'
                           }}
                         >
-                          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', flex: 1 }}>
+                          <div
+                            onClick={() => toggleNewMember(emp)}
+                            style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', flex: 1 }}
+                          >
                             <input
                               type="checkbox"
                               checked={isSelected}
-                              onChange={() => toggleNewMember(emp)}
-                              style={{ accentColor: '#0284c7', width: '16px', height: '16px' }}
+                              readOnly
+                              style={{ accentColor: '#0284c7', width: '16px', height: '16px', pointerEvents: 'none' }}
                             />
                             <div>
                               <strong style={{ fontSize: '0.8rem', color: '#0f172a' }}>{emp.name}</strong>
                               <span style={{ fontSize: '0.7rem', color: '#64748b', marginLeft: '6px' }}>({emp.empId}) • {emp.designation || 'Developer'}</span>
                             </div>
-                          </label>
+                          </div>
 
                           {isSelected && (
                             <input
@@ -1565,12 +1637,22 @@ function SoftwareProjectManager({ currentUser, showToast }) {
 
                     return filtered.map(emp => {
                       const currentTeam = editForm.assignedTeam || []
-                      const isSelected = currentTeam.some(m => m.email?.toLowerCase() === emp.email?.toLowerCase())
-                      const memberObj = currentTeam.find(m => m.email?.toLowerCase() === emp.email?.toLowerCase())
+                      const empEmail = (emp.email || '').toLowerCase().trim()
+                      const empIdStr = String(emp.empId || '').trim().toUpperCase()
+                      const isSelected = currentTeam.some(m => {
+                        const mEmail = (m.email || '').toLowerCase().trim()
+                        const mEmpId = String(m.empId || '').trim().toUpperCase()
+                        return (empEmail && mEmail && mEmail === empEmail) || (empIdStr && mEmpId && mEmpId === empIdStr)
+                      })
+                      const memberObj = currentTeam.find(m => {
+                        const mEmail = (m.email || '').toLowerCase().trim()
+                        const mEmpId = String(m.empId || '').trim().toUpperCase()
+                        return (empEmail && mEmail && mEmail === empEmail) || (empIdStr && mEmpId && mEmpId === empIdStr)
+                      })
 
                       return (
                         <div
-                          key={emp.email}
+                          key={emp.email || emp.empId}
                           style={{
                             background: isSelected ? '#f0f9ff' : '#ffffff',
                             border: `1.5px solid ${isSelected ? '#0284c7' : '#e2e8f0'}`,
@@ -1582,18 +1664,21 @@ function SoftwareProjectManager({ currentUser, showToast }) {
                             gap: '8px'
                           }}
                         >
-                          <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', flex: 1 }}>
+                          <div
+                            onClick={() => toggleEditMember(emp)}
+                            style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer', flex: 1 }}
+                          >
                             <input
                               type="checkbox"
                               checked={isSelected}
-                              onChange={() => toggleEditMember(emp)}
-                              style={{ accentColor: '#0284c7', width: '16px', height: '16px' }}
+                              readOnly
+                              style={{ accentColor: '#0284c7', width: '16px', height: '16px', pointerEvents: 'none' }}
                             />
                             <div>
                               <strong style={{ fontSize: '0.8rem', color: '#0f172a' }}>{emp.name}</strong>
                               <span style={{ fontSize: '0.7rem', color: '#64748b', marginLeft: '6px' }}>({emp.empId}) • {emp.designation || 'Developer'}</span>
                             </div>
-                          </label>
+                          </div>
 
                           {isSelected && (
                             <input
@@ -1832,12 +1917,22 @@ function SoftwareProjectManager({ currentUser, showToast }) {
                 }
 
                 return filtered.map(emp => {
-                  const isSelected = assignModalTeam.some(m => m.email?.toLowerCase() === emp.email?.toLowerCase())
-                  const memberObj = assignModalTeam.find(m => m.email?.toLowerCase() === emp.email?.toLowerCase())
+                  const empEmail = (emp.email || '').toLowerCase().trim()
+                  const empIdStr = String(emp.empId || '').trim().toUpperCase()
+                  const isSelected = assignModalTeam.some(m => {
+                    const mEmail = (m.email || '').toLowerCase().trim()
+                    const mEmpId = String(m.empId || '').trim().toUpperCase()
+                    return (empEmail && mEmail && mEmail === empEmail) || (empIdStr && mEmpId && mEmpId === empIdStr)
+                  })
+                  const memberObj = assignModalTeam.find(m => {
+                    const mEmail = (m.email || '').toLowerCase().trim()
+                    const mEmpId = String(m.empId || '').trim().toUpperCase()
+                    return (empEmail && mEmail && mEmail === empEmail) || (empIdStr && mEmpId && mEmpId === empIdStr)
+                  })
 
                   return (
                     <div
-                      key={emp.email}
+                      key={emp.email || emp.empId}
                       style={{
                         background: isSelected ? '#f0f9ff' : '#ffffff',
                         border: `1.5px solid ${isSelected ? '#0284c7' : '#e2e8f0'}`,
@@ -1846,15 +1941,19 @@ function SoftwareProjectManager({ currentUser, showToast }) {
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
-                        gap: '10px'
+                        gap: '10px',
+                        transition: 'all 0.15s ease'
                       }}
                     >
-                      <label style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', flex: 1, minWidth: 0 }}>
+                      <div
+                        onClick={() => toggleAssignModalMember(emp)}
+                        style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', flex: 1, minWidth: 0 }}
+                      >
                         <input
                           type="checkbox"
                           checked={isSelected}
-                          onChange={() => toggleAssignModalMember(emp)}
-                          style={{ accentColor: '#0284c7', width: '18px', height: '18px', cursor: 'pointer' }}
+                          readOnly
+                          style={{ accentColor: '#0284c7', width: '18px', height: '18px', cursor: 'pointer', pointerEvents: 'none' }}
                         />
                         <div style={{
                           width: '32px',
@@ -1879,7 +1978,7 @@ function SoftwareProjectManager({ currentUser, showToast }) {
                             <span style={{ fontWeight: '700', color: '#0284c7' }}>{emp.empId}</span> • {emp.designation || 'Software Developer'} • {emp.department}
                           </div>
                         </div>
-                      </label>
+                      </div>
 
                       {isSelected && (
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
