@@ -53,11 +53,32 @@ export const getProjectById = async (req, res) => {
   }
 }
 
+// Ashvini is strictly an employee and cannot create projects, edit projects, or assign team members
+const isRestrictedAshvini = (user) => {
+  if (!user) return false
+  const email = (user.email || '').toLowerCase().trim()
+  const empId = String(user.empId || '').trim().toUpperCase()
+  const name = (user.name || '').toLowerCase()
+  return (
+    email === 'rajputaashu204@gmail.com' ||
+    empId === '7096' ||
+    empId === 'AP7096' ||
+    name.includes('ashvini')
+  )
+}
+
 // @desc    Create new project
 // @route   POST /api/projects
 // @access  Private (Admin, Lead, Manager)
 export const createProject = async (req, res) => {
   try {
+    if (isRestrictedAshvini(req.user)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: Ashvini is strictly an employee and is not authorized to create projects'
+      })
+    }
+
     const { title, code, description, category, techStack, repositoryUrl, deadline, assignedTeam, leadName, leadEmail } = req.body
 
     if (!title || !code || !description || !deadline) {
@@ -96,6 +117,13 @@ export const createProject = async (req, res) => {
 // @access  Private
 export const updateProject = async (req, res) => {
   try {
+    if (isRestrictedAshvini(req.user)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: Ashvini is strictly an employee and is not authorized to edit projects or assign team members'
+      })
+    }
+
     const project = await Project.findById(req.params.id)
     if (!project) {
       return res.status(404).json({ success: false, message: 'Project not found' })
@@ -128,6 +156,13 @@ export const updateProject = async (req, res) => {
 // @access  Private
 export const addMilestone = async (req, res) => {
   try {
+    if (isRestrictedAshvini(req.user)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: Ashvini is strictly an employee and is not authorized to add project milestones'
+      })
+    }
+
     const { title, targetDate, status } = req.body
     if (!title || !targetDate) {
       return res.status(400).json({ success: false, message: 'Milestone title and target date are required' })
@@ -165,6 +200,13 @@ export const addMilestone = async (req, res) => {
 // @access  Private
 export const toggleMilestone = async (req, res) => {
   try {
+    if (isRestrictedAshvini(req.user)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden: Ashvini is strictly an employee and is not authorized to toggle project milestones'
+      })
+    }
+
     const { status } = req.body
     const project = await Project.findById(req.params.id)
     if (!project) {

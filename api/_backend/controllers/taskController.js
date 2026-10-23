@@ -3,15 +3,20 @@ import Employee from '../models/Employee.js'
 import Project from '../models/Project.js'
 
 // Helper to check if the user is authorized to assign / edit / delete tasks
-// Strictly blocks Vivek Jagtap (7044) and Mahesh Kadam (7056 / AP7056)
+// Strictly blocks Ashvini Rajput, Vivek Jagtap (7044) and Mahesh Kadam (7056 / AP7056)
 // Only Anurag Nand (anunand2004@gmail.com / 7017) and Super Admin (role: 'admin') are permitted
 const canUserAssignTasks = (user) => {
   if (!user) return false
   const email = (user.email || '').toLowerCase().trim()
-  const empId = String(user.empId || '').trim()
+  const empId = String(user.empId || '').trim().toUpperCase()
+  const name = (user.name || '').toLowerCase()
 
-  // Explicitly block Vivek Jagtap and Mahesh Kadam
+  // Explicitly block Ashvini Rajput, Vivek Jagtap, and Mahesh Kadam
   if (
+    email === 'rajputaashu204@gmail.com' ||
+    empId === '7096' ||
+    empId === 'AP7096' ||
+    name.includes('ashvini') ||
     email === 'letsmailvivek100@gmail.com' ||
     empId === '7044' ||
     empId === 'AP7044' ||
@@ -25,8 +30,10 @@ const canUserAssignTasks = (user) => {
   return (
     user.role === 'admin' ||
     email === 'anunand2004@gmail.com' ||
+    email === 'anurag.aparaitech@gmail.com' ||
     empId === '7017' ||
-    empId === 'AP7017'
+    empId === 'AP7017' ||
+    empId === '0000'
   )
 }
 

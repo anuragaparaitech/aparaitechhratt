@@ -60,8 +60,16 @@ function SoftwareProjectManager({ currentUser, showToast }) {
   const [editTeamTab, setEditTeamTab] = useState('devs')
   const [editTeamSearch, setEditTeamSearch] = useState('')
 
-  // Any Software Development employee (Development, Software Development, developer role, engineer, tech lead, management, or admin) has full team member assignment and project management rights!
-  const isManagerOrAdmin = Boolean(
+  // Ashvini is strictly an employee and cannot assign projects or tasks!
+  const isAshvini = Boolean(
+    currentUser?.email?.toLowerCase() === 'rajputaashu204@gmail.com' ||
+    String(currentUser?.empId) === '7096' ||
+    String(currentUser?.empId) === 'AP7096' ||
+    (currentUser?.name && currentUser.name.toLowerCase().includes('ashvini'))
+  )
+
+  // Any other Software Development employee (Development, Software Development, developer role, engineer, tech lead, management, or admin) has team member assignment and project management rights.
+  const isManagerOrAdmin = !isAshvini && Boolean(
     currentUser?.role === 'admin' ||
     currentUser?.role === 'manager' ||
     currentUser?.role === 'hr' ||
@@ -74,11 +82,8 @@ function SoftwareProjectManager({ currentUser, showToast }) {
     (currentUser?.designation || '').toLowerCase().includes('lead') ||
     currentUser?.email?.toLowerCase() === 'anunand2004@gmail.com' ||
     currentUser?.email?.toLowerCase() === 'anurag.aparaitech@gmail.com' ||
-    currentUser?.email?.toLowerCase() === 'rajputaashu204@gmail.com' ||
     String(currentUser?.empId) === '7017' ||
     String(currentUser?.empId) === 'AP7017' ||
-    String(currentUser?.empId) === '7096' ||
-    String(currentUser?.empId) === 'AP7096' ||
     String(currentUser?.empId) === '0000'
   )
 
@@ -150,6 +155,10 @@ function SoftwareProjectManager({ currentUser, showToast }) {
   // Open dedicated Quick Assign modal
   const handleOpenAssignModal = (project, e) => {
     if (e) e.stopPropagation()
+    if (isAshvini) {
+      showToast('⚠️ You do not have permission to assign project members', '#ef4444')
+      return
+    }
     setAssigningProject(project)
     setAssignModalTeam(Array.isArray(project.assignedTeam) ? [...project.assignedTeam] : [])
     setAssignSearch('')
@@ -192,6 +201,10 @@ function SoftwareProjectManager({ currentUser, showToast }) {
   }
 
   const handleSaveAssignedTeam = async () => {
+    if (isAshvini) {
+      showToast('⚠️ You do not have permission to assign project members', '#ef4444')
+      return
+    }
     if (!assigningProject) return
     setSavingTeam(true)
     try {
@@ -292,6 +305,10 @@ function SoftwareProjectManager({ currentUser, showToast }) {
   }
 
   const handleToggleMilestone = async (projectId, milestoneId, currentStatus) => {
+    if (isAshvini) {
+      showToast('⚠️ You do not have permission to update milestones', '#ef4444')
+      return
+    }
     const nextStatus = currentStatus === 'Completed' ? 'Pending' : 'Completed'
     try {
       const res = await projectAPI.toggleMilestone(projectId, milestoneId, { status: nextStatus })
@@ -310,6 +327,10 @@ function SoftwareProjectManager({ currentUser, showToast }) {
 
   const handleAddMilestone = async (e) => {
     e.preventDefault()
+    if (isAshvini) {
+      showToast('⚠️ You do not have permission to add milestones', '#ef4444')
+      return
+    }
     if (!milestoneTitle.trim() || !milestoneDate || !selectedProject) return
 
     try {
@@ -354,6 +375,10 @@ function SoftwareProjectManager({ currentUser, showToast }) {
 
   const handleCreateProject = async (e) => {
     e.preventDefault()
+    if (isAshvini) {
+      showToast('⚠️ You do not have permission to create projects', '#ef4444')
+      return
+    }
     if (!newTitle.trim() || !newCode.trim() || !newDeadline) {
       showToast('⚠️ Please enter project title, code, and deadline', '#f59e0b')
       return
@@ -398,6 +423,10 @@ function SoftwareProjectManager({ currentUser, showToast }) {
   // Open Edit Modal for a project
   const handleOpenEdit = (project, e) => {
     if (e) e.stopPropagation()
+    if (isAshvini) {
+      showToast('⚠️ You do not have permission to edit projects', '#ef4444')
+      return
+    }
     setEditingProject(project)
     setEditForm({
       title: project.title || '',
@@ -417,6 +446,10 @@ function SoftwareProjectManager({ currentUser, showToast }) {
 
   const handleUpdateProject = async (e) => {
     e.preventDefault()
+    if (isAshvini) {
+      showToast('⚠️ You do not have permission to edit projects', '#ef4444')
+      return
+    }
     if (!editingProject) return
     if (!editForm.title.trim() || !editForm.deadline) {
       showToast('⚠️ Project title and deadline are required', '#f59e0b')
@@ -460,6 +493,10 @@ function SoftwareProjectManager({ currentUser, showToast }) {
   }
 
   const handleDeleteProject = async (projectId) => {
+    if (isAshvini) {
+      showToast('⚠️ You do not have permission to delete projects', '#ef4444')
+      return
+    }
     if (!window.confirm('⚠️ Are you sure you want to delete this project? This action cannot be undone.')) {
       return
     }

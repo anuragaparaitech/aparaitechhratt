@@ -55,11 +55,20 @@ function SoftwareTaskManager({ currentUser, showToast }) {
   const [submitting, setSubmitting] = useState(false)
 
   // Only Anurag and Super Admin are authorized to assign tasks to developers.
-  // Vivek Jagtap and Mahesh Kadam are strictly developers and cannot assign tasks.
+  // Ashvini Rajput, Vivek Jagtap, and Mahesh Kadam are strictly developers/employees and cannot assign tasks.
   const userEmail = currentUser?.email?.toLowerCase().trim() || ''
-  const userEmpId = String(currentUser?.empId || '').trim()
+  const userEmpId = String(currentUser?.empId || '').trim().toUpperCase()
+  const userName = (currentUser?.name || '').toLowerCase()
+
+  const isAshvini = Boolean(
+    userEmail === 'rajputaashu204@gmail.com' ||
+    userEmpId === '7096' ||
+    userEmpId === 'AP7096' ||
+    userName.includes('ashvini')
+  )
 
   const isBlocked = (
+    isAshvini ||
     userEmail === 'letsmailvivek100@gmail.com' ||
     userEmpId === '7044' ||
     userEmpId === 'AP7044' ||
@@ -67,12 +76,14 @@ function SoftwareTaskManager({ currentUser, showToast }) {
     ((userEmpId === '7056' || userEmpId === 'AP7056') && userEmail !== 'anunand2004@gmail.com')
   )
 
-  const isAnuragOrAdmin = !isBlocked && Boolean(
+  const isAnuragOrAdmin = !isBlocked && !isAshvini && Boolean(
     currentUser && (
       currentUser.role === 'admin' ||
       userEmail === 'anunand2004@gmail.com' ||
+      userEmail === 'anurag.aparaitech@gmail.com' ||
       userEmpId === '7017' ||
-      userEmpId === 'AP7017'
+      userEmpId === 'AP7017' ||
+      userEmpId === '0000'
     )
   )
 
@@ -149,7 +160,7 @@ function SoftwareTaskManager({ currentUser, showToast }) {
 
   const handleCreateTask = async (e) => {
     e.preventDefault()
-    if (!isAnuragOrAdmin) {
+    if (isAshvini || !isAnuragOrAdmin) {
       showToast('⛔ Only Anurag and Administrators are authorized to assign tasks to developers', '#ef4444')
       return
     }
@@ -1111,6 +1122,7 @@ function SoftwareTaskManager({ currentUser, showToast }) {
                         <option value="pavanmali0281@gmail.com">Pavan Mali (Frontend)</option>
                         <option value="letsmailvivek100@gmail.com">Vivek Jagtap (Backend)</option>
                         <option value="kadammahesh803@gmail.com">Mahesh Kadam (DevOps)</option>
+                        <option value="rajputaashu204@gmail.com">Ashvini Rajput (Developer)</option>
                       </>
                     )}
                   </select>
