@@ -131,10 +131,13 @@ function EmployeePanel({ currentUser, setCurrentUser, showToast, onNavigate }) {
       const [chH, chM] = time.split(':').map(Number)
       const curMins = (chH || 0) * 60 + (chM || 0)
       const activeShift = selectedShift || (isAshvini ? 'shift_1' : (currentUser?.department === 'BDA' ? 'shift_2' : (currentUser?.shift || 'shift_1')))
-      const isLateBda = !isAshvini && activeShift === 'shift_2' && curMins > (11 * 60 + 10)
+      const isLateSoftware = activeShift === 'shift_1' && curMins > (8 * 60)
+      const isLateBda = activeShift === 'shift_2' && curMins > (11 * 60 + 10)
+      const isLateEvening = activeShift === 'shift_3' && curMins > (17 * 60 + 10)
 
-      if (isLateBda || checkInRes?.isLateCheckIn) {
-        showToast(`⚠️ Checked in at ${time} (After 11:10 AM cutoff — marked as Half Day)`, '#d97706')
+      if (checkInRes?.isLateCheckIn || isLateSoftware || isLateBda || isLateEvening) {
+        const cutoffStr = activeShift === 'shift_1' ? '08:00 AM' : (activeShift === 'shift_3' ? '05:10 PM' : '11:10 AM')
+        showToast(`⚠️ Checked in at ${time} (After ${cutoffStr} cutoff — marked as Half Day)`, '#d97706')
       } else {
         showToast(`✅ Checked in at ${time}`, '#22c55e')
       }
@@ -657,7 +660,7 @@ function EmployeePanel({ currentUser, setCurrentUser, showToast, onNavigate }) {
                       <div style={{ fontWeight: '800' }}>💻 Shift 1: Software Developer</div>
                       <div style={{ fontSize: '0.74rem' }}>07:00 AM – 11:00 AM (4 Hours)</div>
                       <div style={{ fontSize: '0.70rem', color: '#1d4ed8', marginTop: '2px', fontWeight: '600' }}>
-                        {history.some(r => r.date === getTodayStr() && r.shift === 'shift_1' && r.checkOut) ? '✅ Completed Today' : 'Engineering / Development'}
+                        {history.some(r => r.date === getTodayStr() && r.shift === 'shift_1' && r.checkOut) ? '✅ Completed Today' : 'Cutoff: 08:00 AM (After = Half Day)'}
                       </div>
                     </button>
 
@@ -910,7 +913,7 @@ function EmployeePanel({ currentUser, setCurrentUser, showToast, onNavigate }) {
               <div className="rule-card">
                 <small>
                   <i className="fas fa-info-circle" style={{ marginRight: '6px' }}></i> 
-                  <strong>Shift Rules ({userShift.name}):</strong> Shift hours {userShift.startTime} to {userShift.endTime} ({userShift.duration}). Full Day requires completing your shift hours. Check-in/out must be verified within {GEOFENCE.allowedRadiusMeters}m of {GEOFENCE.name}.
+                  <strong>Shift Rules ({userShift.name}):</strong> Shift hours {userShift.startTime} to {userShift.endTime} ({userShift.duration}). Full Day requires login by {userShift.lateLoginLimit || '08:00 AM'} and completing shift hours. Check-in after {userShift.lateLoginLimit || '08:00 AM'} is marked as Half Day. Check-in/out must be verified within {GEOFENCE.allowedRadiusMeters}m of {GEOFENCE.name}.
                 </small>
               </div>
             </>

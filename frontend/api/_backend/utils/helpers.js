@@ -11,7 +11,9 @@ export const SHIFTS = {
     startMin: 7 * 60,         // 420 (07:00 AM)
     endMin: 11 * 60,          // 660 (11:00 AM)
     durationHours: 4,
-    graceMinutes: 15
+    graceMinutes: 60,         // Grace until 08:00 AM (login until 08:00 AM for Full Day; after 08:00 AM marked as Half Day)
+    checkoutGraceMinutes: 15,
+    lateLoginLimit: '08:00'
   },
   shift_2: {
     id: 'shift_2',
@@ -25,6 +27,7 @@ export const SHIFTS = {
     endMin: 17 * 60,          // 1020 (05:00 PM)
     durationHours: 6,
     graceMinutes: 10,         // Grace until 11:10 AM (login after 11:10 AM is marked as Half Day)
+    checkoutGraceMinutes: 15,
     lateLoginLimit: '11:10'
   },
   shift_3: {
@@ -39,6 +42,7 @@ export const SHIFTS = {
     endMin: 23 * 60,          // 1380 (11:00 PM)
     durationHours: 6,
     graceMinutes: 10,         // Grace until 17:10 (05:10 PM)
+    checkoutGraceMinutes: 15,
     lateLoginLimit: '17:10'
   }
 }
@@ -184,9 +188,9 @@ export const getStatusReason = (checkIn, checkOut, shiftId = 'shift_1') => {
   const outMin = timeToMinutes(checkOut)
   const cutoffMin = shift.startMin + (shift.graceMinutes !== undefined ? shift.graceMinutes : 15)
   const isLate = inMin > cutoffMin
-  const isEarlyOut = outMin < (shift.endMin - (shift.graceMinutes !== undefined ? shift.graceMinutes : 15))
+  const isEarlyOut = outMin < (shift.endMin - (shift.checkoutGraceMinutes || 15))
 
-  const lateMinutes = isLate ? inMin - shift.startMin : 0
+  const lateMinutes = isLate ? inMin - cutoffMin : 0
   const earlyMinutes = isEarlyOut ? shift.endMin - outMin : 0
 
   if (status === 'full-day') {
@@ -198,7 +202,7 @@ export const getStatusReason = (checkIn, checkOut, shiftId = 'shift_1') => {
       const h = Math.floor(cutoffMin / 60)
       const m = cutoffMin % 60
       const cutoffStr = `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}`
-      notes.push(`Late Login after ${cutoffStr} (${lateMinutes}m late)`)
+      notes.push(`Late Login after ${cutoffStr} (${lateMinutes > 0 ? lateMinutes + 'm late' : 'Half Day'})`)
     } else if (lateMinutes > 0) {
       notes.push(`Late by ${lateMinutes}m`)
     }

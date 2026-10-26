@@ -10,6 +10,8 @@ export const SHIFTS = {
     endTime: '11:00',
     duration: '4 Hours',
     durationHours: 4,
+    graceMinutes: 60,
+    lateLoginLimit: '08:00',
     color: '#0284c7'
   },
   shift_2: {
