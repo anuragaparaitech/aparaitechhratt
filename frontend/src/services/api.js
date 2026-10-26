@@ -256,10 +256,11 @@ export const reportsAPI = {
     const response = await api.get('/api/reports/daily', { params: filters })
     return response.data
   },
-  getTodayStatus: async (date, email) => {
+  getTodayStatus: async (date, email, reportType) => {
     const params = {}
     if (date) params.date = date
     if (email) params.email = email
+    if (reportType) params.reportType = reportType
     const response = await api.get('/api/reports/daily/today-status', { params })
     return response.data
   },

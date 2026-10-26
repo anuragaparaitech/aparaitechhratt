@@ -18,8 +18,10 @@ function SoftwareReportsView({ currentUser, showToast }) {
   const fetchReports = async (isSilent = false) => {
     if (!isSilent) setLoading(true)
     try {
-      const params = {
-        reportType: 'software'
+      const isAshviniDev = currentUser?.email?.toLowerCase() === 'rajputaashu204@gmail.com' || devFilter === 'rajputaashu204@gmail.com'
+      const params = {}
+      if (!isAshviniDev) {
+        params.reportType = 'software'
       }
       if (dateFilter) params.date = dateFilter
       if (devFilter) params.email = devFilter
@@ -413,6 +415,19 @@ function SoftwareReportsView({ currentUser, showToast }) {
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    {report.reportType === 'bda' && (
+                      <span style={{
+                        background: '#fef3c7',
+                        color: '#92400e',
+                        border: '1px solid #fde68a',
+                        borderRadius: '999px',
+                        padding: '3px 10px',
+                        fontSize: '0.72rem',
+                        fontWeight: '700'
+                      }}>
+                        📊 BDA Report
+                      </span>
+                    )}
                     {report.blockers && report.blockers.trim() && !report.blockers.toLowerCase().includes('none') ? (
                       <span style={{
                         background: '#fef2f2',
@@ -446,9 +461,9 @@ function SoftwareReportsView({ currentUser, showToast }) {
 
                 <div style={{ fontSize: '0.85rem', color: '#334155', lineHeight: 1.5, background: '#f8fafc', padding: '10px 14px', borderRadius: '10px' }}>
                   <div style={{ fontWeight: '700', color: '#0f172a', marginBottom: '2px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                    <i className="fas fa-check" style={{ color: '#10b981', fontSize: '0.8rem' }}></i> Completed:
+                    <i className="fas fa-check" style={{ color: '#10b981', fontSize: '0.8rem' }}></i> {report.reportType === 'bda' ? 'Activity / Remarks:' : 'Completed:'}
                   </div>
-                  <div style={{ whiteSpace: 'pre-wrap' }}>{report.tasksCompleted || 'N/A'}</div>
+                  <div style={{ whiteSpace: 'pre-wrap' }}>{report.tasksCompleted || report.remarks || 'N/A'}</div>
                 </div>
               </div>
             ))}
@@ -508,51 +523,87 @@ function SoftwareReportsView({ currentUser, showToast }) {
             </div>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px', fontSize: '0.88rem' }}>
-              <div>
-                <strong style={{ color: '#10b981', display: 'block', marginBottom: '4px' }}>
-                  <i className="fas fa-check-circle"></i> Tasks Completed:
-                </strong>
-                <div style={{ background: '#f8fafc', padding: '10px 14px', borderRadius: '10px', whiteSpace: 'pre-wrap', color: '#1e293b' }}>
-                  {selectedReport.tasksCompleted || 'None recorded'}
-                </div>
-              </div>
-
-              <div>
-                <strong style={{ color: '#3b82f6', display: 'block', marginBottom: '4px' }}>
-                  <i className="fas fa-spinner"></i> Tasks In Progress:
-                </strong>
-                <div style={{ background: '#f8fafc', padding: '10px 14px', borderRadius: '10px', whiteSpace: 'pre-wrap', color: '#1e293b' }}>
-                  {selectedReport.tasksInProgress || 'None'}
-                </div>
-              </div>
-
-              <div>
-                <strong style={{ color: '#ef4444', display: 'block', marginBottom: '4px' }}>
-                  <i className="fas fa-exclamation-triangle"></i> Blockers / Challenges:
-                </strong>
-                <div style={{ background: '#fef2f2', border: '1px solid #fecaca', padding: '10px 14px', borderRadius: '10px', whiteSpace: 'pre-wrap', color: '#991b1b' }}>
-                  {selectedReport.blockers || 'No blockers reported.'}
-                </div>
-              </div>
-
-              <div>
-                <strong style={{ color: '#8b5cf6', display: 'block', marginBottom: '4px' }}>
-                  <i className="fas fa-calendar-plus"></i> Plan for Tomorrow:
-                </strong>
-                <div style={{ background: '#f8fafc', padding: '10px 14px', borderRadius: '10px', whiteSpace: 'pre-wrap', color: '#1e293b' }}>
-                  {selectedReport.planTomorrow || 'N/A'}
-                </div>
-              </div>
-
-              {selectedReport.githubPrs && (
-                <div>
-                  <strong style={{ color: '#0f172a', display: 'block', marginBottom: '4px' }}>
-                    <i className="fab fa-github"></i> GitHub PR / Commit Reference:
-                  </strong>
-                  <div style={{ background: '#f8fafc', padding: '8px 12px', borderRadius: '10px', fontFamily: 'monospace', color: '#2563eb' }}>
-                    {selectedReport.githubPrs}
+              {selectedReport.reportType === 'bda' ? (
+                <>
+                  <div style={{ background: '#fffbeb', border: '1.5px solid #fde68a', borderRadius: '12px', padding: '12px 16px', color: '#92400e', fontWeight: 700, fontSize: '0.88rem', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <span>📊</span> BDA Daily Performance Report
                   </div>
-                </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
+                    <div style={{ background: '#f8fafc', padding: '10px 12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                      <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700 }}>CONNECTED CALLS</div>
+                      <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#0f172a' }}>{selectedReport.connectedCalls || 0}</div>
+                    </div>
+                    <div style={{ background: '#f8fafc', padding: '10px 12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                      <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700 }}>CALLS &gt; 3 MIN</div>
+                      <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#0f172a' }}>{selectedReport.callsAbove3Min || 0}</div>
+                    </div>
+                    <div style={{ background: '#f8fafc', padding: '10px 12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                      <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700 }}>GROUPS CREATED</div>
+                      <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#0f172a' }}>{selectedReport.groupsCreated || 0}</div>
+                    </div>
+                    <div style={{ background: '#f8fafc', padding: '10px 12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                      <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 700 }}>CONVERSIONS</div>
+                      <div style={{ fontSize: '1.3rem', fontWeight: 800, color: '#16a34a' }}>{selectedReport.todayConversions || 0}</div>
+                    </div>
+                  </div>
+                  <div>
+                    <strong style={{ color: '#0f172a', display: 'block', marginBottom: '4px' }}>
+                      <i className="fas fa-comment-alt" style={{ marginRight: '6px' }}></i> Remarks / Activity:
+                    </strong>
+                    <div style={{ background: '#f8fafc', padding: '10px 14px', borderRadius: '10px', whiteSpace: 'pre-wrap', color: '#1e293b' }}>
+                      {selectedReport.remarks || selectedReport.tasksCompleted || 'None recorded'}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div>
+                    <strong style={{ color: '#10b981', display: 'block', marginBottom: '4px' }}>
+                      <i className="fas fa-check-circle"></i> Tasks Completed:
+                    </strong>
+                    <div style={{ background: '#f8fafc', padding: '10px 14px', borderRadius: '10px', whiteSpace: 'pre-wrap', color: '#1e293b' }}>
+                      {selectedReport.tasksCompleted || 'None recorded'}
+                    </div>
+                  </div>
+
+                  <div>
+                    <strong style={{ color: '#3b82f6', display: 'block', marginBottom: '4px' }}>
+                      <i className="fas fa-spinner"></i> Tasks In Progress:
+                    </strong>
+                    <div style={{ background: '#f8fafc', padding: '10px 14px', borderRadius: '10px', whiteSpace: 'pre-wrap', color: '#1e293b' }}>
+                      {selectedReport.tasksInProgress || 'None'}
+                    </div>
+                  </div>
+
+                  <div>
+                    <strong style={{ color: '#ef4444', display: 'block', marginBottom: '4px' }}>
+                      <i className="fas fa-exclamation-triangle"></i> Blockers / Challenges:
+                    </strong>
+                    <div style={{ background: '#fef2f2', border: '1px solid #fecaca', padding: '10px 14px', borderRadius: '10px', whiteSpace: 'pre-wrap', color: '#991b1b' }}>
+                      {selectedReport.blockers || 'No blockers reported.'}
+                    </div>
+                  </div>
+
+                  <div>
+                    <strong style={{ color: '#8b5cf6', display: 'block', marginBottom: '4px' }}>
+                      <i className="fas fa-calendar-plus"></i> Plan for Tomorrow:
+                    </strong>
+                    <div style={{ background: '#f8fafc', padding: '10px 14px', borderRadius: '10px', whiteSpace: 'pre-wrap', color: '#1e293b' }}>
+                      {selectedReport.planTomorrow || 'N/A'}
+                    </div>
+                  </div>
+
+                  {selectedReport.githubPrs && (
+                    <div>
+                      <strong style={{ color: '#0f172a', display: 'block', marginBottom: '4px' }}>
+                        <i className="fab fa-github"></i> GitHub PR / Commit Reference:
+                      </strong>
+                      <div style={{ background: '#f8fafc', padding: '8px 12px', borderRadius: '10px', fontFamily: 'monospace', color: '#2563eb' }}>
+                        {selectedReport.githubPrs}
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
             </div>
 

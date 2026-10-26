@@ -165,32 +165,53 @@ export const runSystemAutoCheckout = async (triggeredBy = 'SYSTEM') => {
     const autoCheckoutTime = AUTO_CHECKOUT_TIME
 
     for (const session of sessions) {
-      const assignedShift = session.shift || (employee && employee.shift) || (session.department === 'Development' ? 'shift_1' : 'shift_2')
+      const assignedShift = session.shift || ((session.department === 'Development' || session.department === 'Software Development') ? 'shift_1' : 'shift_2')
       const status = getAttendanceStatus(session.checkInTime, autoCheckoutTime, assignedShift)
       const workingHours = calcHours(session.checkInTime, autoCheckoutTime)
       const statusReason = `System Auto Checkout (${getStatusReason(session.checkInTime, autoCheckoutTime, assignedShift)})`
 
       // Update or create Attendance
-      let record = await Attendance.findOne({ employeeEmail: session.employeeEmail.toLowerCase(), date: session.date })
+      let record = await Attendance.findOne({
+        employeeEmail: session.employeeEmail.toLowerCase(),
+        date: session.date,
+        shift: assignedShift
+      })
+      if (!record) {
+        record = await Attendance.findOne({
+          employeeEmail: session.employeeEmail.toLowerCase(),
+          date: session.date,
+          status: 'pending'
+        })
+      }
+      if (!record) {
+        record = await Attendance.findOne({
+          employeeEmail: session.employeeEmail.toLowerCase(),
+          date: session.date
+        })
+      }
+
       if (record) {
         record.checkIn = session.checkInTime
         record.checkOut = autoCheckoutTime
         record.status = status
         record.workingHours = workingHours
         record.statusReason = statusReason
+        record.shift = assignedShift
+        if (session.department) record.department = session.department
         await record.save()
       } else {
         record = new Attendance({
-          employeeId: employee ? employee.empId : session.empId,
-          employeeName: employee ? employee.name : session.name,
+          employeeId: session.empId,
+          employeeName: session.name,
           employeeEmail: session.employeeEmail,
-          department: employee ? employee.department : session.department,
+          department: session.department || 'Software Development & BDA',
           date: session.date,
           checkIn: session.checkInTime,
           checkOut: autoCheckoutTime,
           status: status,
           workingHours: workingHours,
-          statusReason: statusReason
+          statusReason: statusReason,
+          shift: assignedShift
         })
         await record.save()
       }

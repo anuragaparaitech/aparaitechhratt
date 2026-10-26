@@ -69,7 +69,7 @@ function AIDataDistributionCenter({ currentUser, showToast }) {
       setEmployees(list)
       if (list.length > 0 && selectedEmployeeEmails.length === 0) {
         // Default: select BDA employees if available, otherwise first employee
-        const bdaEmps = list.filter(e => (e.department || '').toUpperCase() === 'BDA')
+        const bdaEmps = list.filter(e => (e.department || '').toUpperCase().includes('BDA') || e.email === 'rajputaashu204@gmail.com')
         if (bdaEmps.length > 0) {
           setSelectedEmployeeEmails(bdaEmps.map(e => e.email))
         } else {
@@ -87,7 +87,7 @@ function AIDataDistributionCenter({ currentUser, showToast }) {
   }
 
   const handleSelectBDAEmployees = () => {
-    const bdaList = employees.filter(e => (e.department || '').toUpperCase() === 'BDA')
+    const bdaList = employees.filter(e => (e.department || '').toUpperCase().includes('BDA') || e.email === 'rajputaashu204@gmail.com')
     if (bdaList.length > 0) {
       setSelectedEmployeeEmails(bdaList.map(e => e.email))
     } else {

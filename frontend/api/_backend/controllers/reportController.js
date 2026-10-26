@@ -48,21 +48,38 @@ export const submitDailyReport = async (req, res) => {
       remarks = ''
     } = req.body
 
-    const isSoftwareReport = reportType === 'software' || user.department === 'Development' || Boolean(tasksCompleted || tasksInProgress || planTomorrow)
+    const userDeptLower = (user.department || '').toLowerCase()
+    const userDesigLower = (user.designation || '').toLowerCase()
+    const userRoleLower = (user.role || '').toLowerCase()
+    const isSoftwareReport = reportType === 'software' || (reportType !== 'bda' && (
+      Boolean(tasksCompleted || tasksInProgress || planTomorrow) ||
+      userDeptLower.includes('development') ||
+      userDeptLower.includes('software') ||
+      userDesigLower.includes('software') ||
+      userDesigLower.includes('developer') ||
+      userDesigLower.includes('engineer') ||
+      userRoleLower === 'developer'
+    ))
     const { dateStr: todayKolkata, timeStr } = getKolkataDateTime()
     const targetDate = reportDate && /^\d{4}-\d{2}-\d{2}$/.test(reportDate) ? reportDate : todayKolkata
 
     const isAdmin = user.role === 'admin'
     const targetEmail = (isAdmin && req.body.employeeEmail) ? req.body.employeeEmail.toLowerCase() : user.email.toLowerCase()
+    const isAshviniUser = targetEmail === 'rajputaashu204@gmail.com' || user.email?.toLowerCase() === 'rajputaashu204@gmail.com'
 
     // Special rule: Two daily reports allowed for today only (2026-10-13)
     const isTwoReportsDay = (targetDate === '2026-10-13')
 
-    // Find existing reports for targetDate by this employee
-    const existingReports = await DailyReport.find({
+    // Find existing reports for targetDate by this employee (scoped by reportType for Ashvini/explicit reportType)
+    const existingReportsQuery = {
       employeeEmail: targetEmail,
       reportDate: targetDate
-    }).sort({ createdAt: 1 })
+    }
+    if (isAshviniUser || reportType) {
+      existingReportsQuery.reportType = isSoftwareReport ? 'software' : 'bda'
+    }
+
+    const existingReports = await DailyReport.find(existingReportsQuery).sort({ createdAt: 1 })
 
     const submissionCount = existingReports.length
     const maxSubmissions = isTwoReportsDay ? 2 : 1
@@ -251,6 +268,9 @@ export const getDailyReports = async (req, res) => {
 
     // Employees can only view their own reports unless they are manager/admin/leadership
     const isLeadership = user.role === 'admin' || user.role === 'manager' || user.role === 'hr' || (user.email && user.email.toLowerCase() === 'anunand2004@gmail.com') || String(user.empId) === '7017' || String(user.empId) === 'AP7017'
+    const targetEmail = !isLeadership ? user.email.toLowerCase() : (email ? email.toLowerCase() : null)
+    const isAshviniTarget = targetEmail === 'rajputaashu204@gmail.com'
+
     if (!isLeadership) {
       query.employeeEmail = user.email.toLowerCase()
     } else if (email) {
@@ -259,13 +279,21 @@ export const getDailyReports = async (req, res) => {
 
     if (date) query.reportDate = date
     if (teamName && teamName !== 'all') query.teamName = teamName
-    if (req.query.reportType && req.query.reportType !== 'all') query.reportType = req.query.reportType
+
+    // If querying specifically for Ashvini, do NOT filter out her BDA reports so all historical data is visible
+    if (req.query.reportType && req.query.reportType !== 'all') {
+      if (!isAshviniTarget) {
+        query.reportType = req.query.reportType
+      }
+    }
 
     if (search) {
       query.$or = [
         { employeeName: { $regex: search, $options: 'i' } },
         { employeeId: { $regex: search, $options: 'i' } },
-        { teamName: { $regex: search, $options: 'i' } }
+        { teamName: { $regex: search, $options: 'i' } },
+        { remarks: { $regex: search, $options: 'i' } },
+        { tasksCompleted: { $regex: search, $options: 'i' } }
       ]
     }
 
@@ -289,16 +317,21 @@ export const getDailyReports = async (req, res) => {
 export const getTodayDailyStatus = async (req, res) => {
   try {
     const user = req.user
-    const { date, email } = req.query
+    const { date, email, reportType } = req.query
     const { dateStr } = getKolkataDateTime()
     const targetDate = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : dateStr
     const targetEmail = (user.role === 'admin' && email) ? email.toLowerCase() : user.email.toLowerCase()
 
     const isTwoReportsDay = (targetDate === '2026-10-13')
-    const existingReports = await DailyReport.find({
+    const query = {
       employeeEmail: targetEmail,
       reportDate: targetDate
-    }).sort({ createdAt: 1 })
+    }
+    if (reportType && reportType !== 'all') {
+      query.reportType = reportType
+    }
+
+    const existingReports = await DailyReport.find(query).sort({ createdAt: 1 })
 
     const submissionCount = existingReports.length
     const maxSubmissions = isTwoReportsDay ? 2 : 1

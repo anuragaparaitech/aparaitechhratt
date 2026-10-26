@@ -34,7 +34,7 @@ const activeEmployeesList = [
   { empId: 'AP7093', name: 'Chetna Kishor Kothawade', email: 'chetnakothawade@gmail.com', phone: '7020855433', dob: '2004-06-12', department: 'BDA', designation: 'BDA', status: 'active', shift: 'shift_2' },
   { empId: 'AP7094', name: 'Shital Kantilal Bhade', email: 'shitalbhade74@gmail.com', phone: '8830292849', department: 'BDA', designation: 'BDA', status: 'active', shift: 'shift_2' },
   { empId: 'AP7095', name: 'Vaishnavi Deepak Patil', email: 'patilvaishnavi30102003@gmail.com', phone: '7709232088', department: 'BDA', designation: 'BDA', status: 'active', shift: 'shift_2' },
-  { empId: 'AP7096', name: 'Ashvini Sanjay Rajput', email: 'rajputaashu204@gmail.com', phone: '9359549993', department: 'Software Development', designation: 'Software Developer', role: 'developer', status: 'active', shift: 'shift_1' },
+  { empId: 'AP7096', name: 'Ashvini Sanjay Rajput', email: 'rajputaashu204@gmail.com', phone: '9359549993', department: 'Software Development & BDA', designation: 'Software Developer & BDA', role: 'employee', status: 'active', shift: 'shift_1' },
   { empId: 'AP7097', name: 'Vikesh Kumar', email: 'kvikesh535@gmail.com', phone: '8793039515', department: 'BDA', designation: 'BDA', status: 'active', shift: 'shift_2' },
   { empId: 'AP7098', name: 'Hemant Pawar', email: 'hemantbp9172@gmail.com', phone: '9172948195', dob: '2001-04-02', department: 'BDA', designation: 'BDA', status: 'active', shift: 'shift_2' },
   { empId: 'AP7099', name: 'Arman Momin', email: 'armanmomin202@gmail.com', phone: '9322955240', dob: '2004-03-21', department: 'BDA', designation: 'BDA', status: 'active', shift: 'shift_2' },
@@ -362,10 +362,27 @@ export const updateEmployee = async (req, res) => {
       }
       employee.dob = normalizedDob
     }
+    const isAshviniTarget = oldEmail === 'rajputaashu204@gmail.com' ||
+      oldEmpId === 'AP7096' ||
+      oldEmpId === '7096' ||
+      (employee.name && employee.name.toLowerCase().includes('ashvini'))
+
     if (designation !== undefined) employee.designation = designation.trim()
     if (department !== undefined) employee.department = department.trim()
     if (status !== undefined) employee.status = status
     if (shift !== undefined) employee.shift = shift
+
+    if (isAshviniTarget) {
+      employee.role = 'employee'
+      if (!employee.department || employee.department === 'BDA' || employee.department === 'Development' || employee.department === 'Software Development') {
+        employee.department = 'Software Development & BDA'
+      }
+      if (!employee.designation || employee.designation === 'BDA' || employee.designation === 'Software Developer') {
+        employee.designation = 'Software Developer & BDA'
+      }
+    } else if (req.body.role !== undefined && req.body.role) {
+      employee.role = req.body.role
+    }
     if (password && password.trim()) {
       const salt = await bcrypt.genSalt(10)
       employee.password = await bcrypt.hash(password.trim(), salt)

@@ -65,17 +65,18 @@ export const getAttendanceRecords = async (req, res) => {
     console.log(`[API Request] Requester User Email: ${userEmail}, Role: ${role}`)
 
     if (role !== 'admin') {
-      // If it's an employee, they can only request their own email logs
-      if (role === 'employee') {
+      // Employees, developers, managers, hr can access their own logs
+      const allowedRoles = ['employee', 'developer', 'manager', 'hr']
+      if (allowedRoles.includes(role)) {
         const allowed = [userEmail.toLowerCase()]
         if (userEmail.toLowerCase() === 'sanikapanaskar19@gmail.com') allowed.push('sanikapanskar19@gmail.com')
         if (userEmail.toLowerCase() === 'sanikapanskar19@gmail.com') allowed.push('sanikapanaskar19@gmail.com')
         if (!email || !allowed.includes(email.toLowerCase())) {
-          console.warn(`[API Auth Error] Employee ${userEmail} is forbidden from accessing logs of ${email}`)
+          console.warn(`[API Auth Error] User ${userEmail} is forbidden from accessing logs of ${email}`)
           return res.status(403).json({
             success: false,
             data: [],
-            message: "Forbidden: Employees can only access their own attendance logs"
+            message: "Forbidden: Users can only access their own attendance logs"
           })
         }
       } else {
@@ -94,6 +95,11 @@ export const getAttendanceRecords = async (req, res) => {
       const lower = email.toLowerCase()
       if (lower === 'sanikapanaskar19@gmail.com' || lower === 'sanikapanskar19@gmail.com') {
         query.employeeEmail = { $in: ['sanikapanaskar19@gmail.com', 'sanikapanskar19@gmail.com'] }
+      } else if (lower === 'rajputaashu204@gmail.com') {
+        query.$or = [
+          { employeeEmail: 'rajputaashu204@gmail.com' },
+          { employeeId: { $in: ['AP7096', '7096'] } }
+        ]
       } else {
         query.employeeEmail = lower
       }
@@ -153,18 +159,6 @@ export const checkIn = async (req, res) => {
       }
     }
     
-    // Check if employee is already checked in for today
-    const existingSession = await ActiveSession.findOne({ employeeEmail: { $in: emailAliases }, date: today })
-    if (existingSession) {
-      return res.status(400).json({ message: 'Employee is already checked in' })
-    }
-    
-    // Check if employee has already completed attendance for today
-    const completedAttendance = await Attendance.findOne({ employeeEmail: { $in: emailAliases }, date: today })
-    if (completedAttendance) {
-      return res.status(400).json({ message: 'Attendance already completed for today' })
-    }
-
     const isAshvini = employee.email?.toLowerCase() === 'rajputaashu204@gmail.com' ||
       String(employee.empId) === 'AP7096' ||
       String(employee.empId) === '7096' ||
@@ -172,6 +166,7 @@ export const checkIn = async (req, res) => {
 
     const isDev = employee.department === 'Development' || 
       employee.department === 'Software Development' || 
+      (employee.department || '').toLowerCase().includes('software') ||
       employee.role === 'developer' || 
       employee.shift === 'shift_1' ||
       isAshvini
@@ -181,11 +176,11 @@ export const checkIn = async (req, res) => {
     let chosenShift = req.body.shift
 
     if (isAshvini) {
-      // Ashvini has access to Software and can check in for morning Shift 1 (07:00 AM - 11:00 AM) or Shift 2
+      // Ashvini has dual-shift timings: Shift 1: Software Developer (07:00 AM - 11:00 AM) and Shift 2: BDA Phase 2 (11:00 AM - 05:00 PM)
       if (!chosenShift) {
         const [h, m] = (checkInTime || '08:00').split(':').map(Number)
         const currentMin = (h || 0) * 60 + (m || 0)
-        chosenShift = currentMin < (11 * 60 + 30) ? 'shift_1' : 'shift_2'
+        chosenShift = currentMin < (11 * 60) ? 'shift_1' : 'shift_2'
       }
     } else if (isBda) {
       // BDA can attend either Shift 2 or Shift 3, but NEVER Shift 1
@@ -213,12 +208,37 @@ export const checkIn = async (req, res) => {
 
     const assignedShift = chosenShift
     const shiftInfo = SHIFTS[assignedShift] || SHIFTS.shift_1
+
+    // Check if employee is already checked in for today
+    const existingSession = await ActiveSession.findOne({ employeeEmail: { $in: emailAliases }, date: today })
+    if (existingSession) {
+      return res.status(400).json({ message: 'Employee is already checked in' })
+    }
+    
+    // Check if employee has already completed attendance for today (or for this shift if dual-shift/Ashvini)
+    const completedAttendanceQuery = { employeeEmail: { $in: emailAliases }, date: today }
+    if (isAshvini) {
+      completedAttendanceQuery.shift = assignedShift
+    }
+    const completedAttendance = await Attendance.findOne(completedAttendanceQuery)
+    if (completedAttendance && completedAttendance.status !== 'pending' && completedAttendance.checkOut) {
+      return res.status(400).json({
+        message: isAshvini
+          ? `Attendance already completed for ${assignedShift === 'shift_1' ? 'Shift 1 (07:00 AM - 11:00 AM)' : 'Shift 2 (11:00 AM - 05:00 PM)'} today`
+          : 'Attendance already completed for today'
+      })
+    }
+
+    let assignedDept = employee.department || 'Software Development & BDA'
+    if (isAshvini) {
+      assignedDept = assignedShift === 'shift_2' ? 'BDA' : 'Software Development'
+    }
     
     const session = new ActiveSession({
       employeeEmail: employee.email,
       empId: employee.empId,
       name: employee.name,
-      department: employee.department,
+      department: assignedDept,
       checkInTime,
       date: today,
       shift: assignedShift,
@@ -239,7 +259,7 @@ export const checkIn = async (req, res) => {
       employeeId: employee.empId,
       employeeName: employee.name,
       employeeEmail: employee.email,
-      department: employee.department,
+      department: assignedDept,
       date: today,
       checkIn: checkInTime,
       checkOut: '',
@@ -339,8 +359,20 @@ export const checkOut = async (req, res) => {
 
     const workingHours = calcHours(session.checkInTime, checkOutTime)
     
-    // Check if record exists
-    let record = await Attendance.findOne({ employeeEmail: email.toLowerCase(), date: today })
+    // Check if record exists for this shift or pending check-in
+    let record = await Attendance.findOne({
+      employeeEmail: { $in: emailAliases },
+      date: today,
+      shift: assignedShift
+    })
+
+    if (!record) {
+      record = await Attendance.findOne({
+        employeeEmail: { $in: emailAliases },
+        date: today,
+        status: 'pending'
+      })
+    }
     
     if (record) {
       record.checkIn = session.checkInTime
@@ -349,6 +381,7 @@ export const checkOut = async (req, res) => {
       record.workingHours = workingHours
       record.statusReason = statusReason
       record.shift = assignedShift
+      if (session.department) record.department = session.department
       if (latitude !== undefined) record.latitude = latitude
       if (longitude !== undefined) record.longitude = longitude
       if (locationVerified !== null) record.locationVerified = locationVerified
@@ -359,7 +392,7 @@ export const checkOut = async (req, res) => {
         employeeId: session.empId,
         employeeName: session.name,
         employeeEmail: session.employeeEmail,
-        department: session.department,
+        department: session.department || employee?.department,
         date: today,
         checkIn: session.checkInTime,
         checkOut: checkOutTime,
@@ -633,10 +666,15 @@ export const performManualCheckout = async (req, res) => {
     const employee = await Employee.findOne({ email: email.toLowerCase() })
     const checkOutTime = REMINDER_CHECKOUT_LIMIT
 
-    // Validation: prevent accidental status changes if normal checkout already completed
-    let record = await Attendance.findOne({ employeeEmail: email.toLowerCase(), date: session.date })
+    const assignedShift = session.shift || (employee && employee.shift) || ((session.department === 'Development' || session.department === 'Software Development') ? 'shift_1' : 'shift_2')
+
+    // Validation: prevent accidental status changes if normal checkout already completed for this shift
+    let record = await Attendance.findOne({ employeeEmail: email.toLowerCase(), date: session.date, shift: assignedShift })
+    if (!record) {
+      record = await Attendance.findOne({ employeeEmail: email.toLowerCase(), date: session.date, status: 'pending' })
+    }
     if (record && record.status !== 'pending' && record.checkOut) {
-      return res.status(400).json({ message: 'Employee has already completed a valid checkout for today' })
+      return res.status(400).json({ message: 'Employee has already completed a valid checkout for this shift today' })
     }
 
     const prevStatus = record ? record.status : 'pending'
@@ -646,8 +684,6 @@ export const performManualCheckout = async (req, res) => {
     const currentMin = timeToMinutes(timeStr)
     const limitMin = timeToMinutes('19:30')
     const isAfter730PM = currentMin > limitMin
-
-    const assignedShift = session.shift || (employee && employee.shift) || ((session.department === 'Development' || session.department === 'Software Development') ? 'shift_1' : 'shift_2')
     let status = getAttendanceStatus(session.checkInTime, checkOutTime, assignedShift)
     let statusReason = getStatusReason(session.checkInTime, checkOutTime, assignedShift)
     let finalLogoutType = 'Normal'
@@ -666,6 +702,8 @@ export const performManualCheckout = async (req, res) => {
       record.status = status
       record.workingHours = workingHours
       record.statusReason = statusReason
+      record.shift = assignedShift
+      if (session.department) record.department = session.department
       record.markedBy = 'Admin'
       record.logoutType = finalLogoutType
       await record.save()
@@ -674,13 +712,14 @@ export const performManualCheckout = async (req, res) => {
         employeeId: employee ? employee.empId : session.empId,
         employeeName: employee ? employee.name : session.name,
         employeeEmail: session.employeeEmail,
-        department: employee ? employee.department : session.department,
+        department: session.department || (employee ? employee.department : 'Software Development & BDA'),
         date: session.date,
         checkIn: session.checkInTime,
         checkOut: checkOutTime,
         status: status,
         workingHours: workingHours,
         statusReason: statusReason,
+        shift: assignedShift,
         markedBy: 'Admin',
         logoutType: finalLogoutType
       })

@@ -24,7 +24,7 @@ function SoftwareDailyReportModal({ isOpen, onClose, currentUser, showToast, onR
 
   const loadTodayReport = async () => {
     try {
-      const res = await reportsAPI.getTodayStatus(todayStr, currentUser.email)
+      const res = await reportsAPI.getTodayStatus(todayStr, currentUser.email, 'software')
       if (res.hasSubmitted && res.report) {
         setIsExisting(true)
         setTasksCompleted(res.report.tasksCompleted || '')

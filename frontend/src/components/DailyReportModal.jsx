@@ -44,7 +44,7 @@ function DailyReportModal({ isOpen, onClose, currentUser, onSuccess, showToast, 
 
   const loadReportForDate = async (targetDate) => {
     try {
-      const res = await reportsAPI.getTodayStatus(targetDate, activeEmployeeEmail)
+      const res = await reportsAPI.getTodayStatus(targetDate, activeEmployeeEmail, 'bda')
       if (res && res.success) {
         const isTwo = Boolean(res.isTwoReportsDay)
         const subCount = res.submissionCount || 0
@@ -189,16 +189,13 @@ function DailyReportModal({ isOpen, onClose, currentUser, onSuccess, showToast, 
     String(currentUser?.empId) === 'AP7096' ||
     String(currentUser?.empId) === '7096'
 
-  // If Ashvini is in BDA portal mode, render BDA report form!
-  // If in Software portal mode, render SoftwareDailyReportModal!
+  // If Ashvini is in BDA portal mode or opening BDA report, render BDA report form!
+  // Pure software developers are redirected to SoftwareDailyReportModal
   const targetDept = (activeEmployeeTeam || currentUser?.department || '').toLowerCase()
-  const isSoftwareEmployee = !initialReport && (
-    (isAshvini && activePortal === 'bda') ? false : (
-      targetDept.includes('development') ||
-      targetDept.includes('software') ||
-      currentUser?.role === 'developer' ||
-      isAshvini
-    )
+  const isSoftwareEmployee = !initialReport && !isAshvini && (
+    targetDept.includes('development') ||
+    targetDept.includes('software') ||
+    currentUser?.role === 'developer'
   )
 
   if (isSoftwareEmployee && !targetEmployee) {
@@ -251,6 +248,7 @@ function DailyReportModal({ isOpen, onClose, currentUser, onSuccess, showToast, 
     try {
       const payload = {
         ...formData,
+        reportType: 'bda',
         reportDate,
         onboardingConversions: onbCount,
         finalizeConversions: finCount,
