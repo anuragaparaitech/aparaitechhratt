@@ -462,31 +462,43 @@ export const manualMark = async (req, res) => {
       return res.status(404).json({ message: 'Employee not found' })
     }
 
+    const isAshvini = employee.email.toLowerCase() === 'rajputaashu204@gmail.com' || (employee.name && employee.name.toLowerCase().includes('ashvini'))
     const assignedShift = shift || employee.shift || ((employee.department === 'Development' || employee.department === 'Software Development') ? 'shift_1' : 'shift_2')
     
+    // When Admin enters attendance, DO NOT mark half-day automatically.
+    // If admin explicitly specified a status (e.g. 'holiday', 'worked-on-holiday', 'half-day'), honor it.
+    // If checkIn is provided without checkOut, status is 'pending'.
+    // Otherwise, default to 'full-day'.
     let finalStatus = status
     if (checkIn && !checkOut) {
       finalStatus = 'pending'
-    } else if (!finalStatus && checkIn && checkOut) {
-      finalStatus = getAttendanceStatus(checkIn, checkOut, assignedShift)
+    } else if (!finalStatus || finalStatus === 'full-day') {
+      finalStatus = 'full-day'
     }
-    if (!finalStatus) finalStatus = 'full-day'
 
     let statusReason = 'Manually marked by Admin'
-    if (status === 'holiday') {
+    if (finalStatus === 'holiday') {
       statusReason = 'Manual Holiday Declaration'
-    } else if (status === 'worked-on-holiday') {
+    } else if (finalStatus === 'worked-on-holiday') {
       statusReason = 'Manual Worked on Holiday'
-    } else if (checkIn && !checkOut) {
-      statusReason = 'Active check-in (pending check-out)'
-    } else if (checkIn && checkOut) {
-      statusReason = getStatusReason(checkIn, checkOut, assignedShift) || `Manually marked by Admin (${checkIn} - ${checkOut})`
+    } else if (finalStatus === 'pending') {
+      statusReason = 'Active check-in (pending check-out - marked by Admin)'
+    } else if (finalStatus === 'half-day') {
+      statusReason = 'Manually marked Half Day by Admin'
+    } else if (finalStatus === 'quarter-day') {
+      statusReason = 'Manually marked Quarter Day by Admin'
+    } else if (finalStatus === 'full-day') {
+      statusReason = 'Full Day (Marked Full Day by Admin)'
     }
     
-    const workingHours = (status === 'holiday' || !checkOut) ? '—' : calcHours(checkIn, checkOut)
+    const workingHours = (finalStatus === 'holiday' || !checkOut) ? '—' : calcHours(checkIn, checkOut)
     const finalCheckOut = checkOut || ''
     
-    let record = await Attendance.findOne({ employeeEmail: email.toLowerCase(), date })
+    const query = { employeeEmail: email.toLowerCase(), date }
+    if (isAshvini && assignedShift) {
+      query.shift = assignedShift
+    }
+    let record = await Attendance.findOne(query)
     
     if (record) {
       record.checkIn = checkIn
@@ -496,6 +508,7 @@ export const manualMark = async (req, res) => {
       record.statusReason = statusReason
       record.shift = assignedShift
       record.markedBy = 'Admin'
+      record.logoutType = 'Normal'
       await record.save()
     } else {
       record = new Attendance({
@@ -510,7 +523,8 @@ export const manualMark = async (req, res) => {
         workingHours,
         statusReason,
         shift: assignedShift,
-        markedBy: 'Admin'
+        markedBy: 'Admin',
+        logoutType: 'Normal'
       })
       await record.save()
     }
