@@ -1,5 +1,15 @@
 // State management and initial seed data for Full Stack Growth Engineers
 // Initialized for Ashvini Rajput, Shraddha Dhepe, Dnyaneshwari Dandagawhal, and Shital Bhade
+// Team Leader: Anurag Nand (TL of Growth Team)
+
+export const GROWTH_TEAM_LEAD = {
+  id: 'AP7017',
+  name: 'Anurag Nand',
+  email: 'anunand2004@gmail.com',
+  role: 'Team Leader (Growth Team) & Admin',
+  shift: 'Full Oversight',
+  avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
+};
 
 export const GROWTH_ENGINEERS = [
   {
@@ -7,13 +17,15 @@ export const GROWTH_ENGINEERS = [
     name: 'Ashvini Sanjay Rajput',
     email: 'rajputaashu204@gmail.com',
     role: 'Full Stack Growth Engineer',
+    designation: 'Growth Engineer (Dev & B2B)',
     shift: '09:00 AM - 05:00 PM',
     techStack: 'React, Node.js, Express, MongoDB, Tailwind',
-    primaryProject: 'NovaTax & AI Compliance Engine',
+    primaryProject: 'NovaTax (US Tax & Compliance Engine)',
     pipStatus: 'Safe',
     pipScore: 88,
     todayCommits: 2,
     todayLeads: 4,
+    todayConnections: 6,
     todayOutreach: 22,
     weeklyDevHours: 20,
     weeklyGrowthHours: 17.5,
@@ -28,6 +40,7 @@ export const GROWTH_ENGINEERS = [
     name: 'Shraddha Dipak Dhepe',
     email: 'shraddhadhepe610@gmail.com',
     role: 'Full Stack Growth Engineer',
+    designation: 'Growth Engineer (Dev & B2B)',
     shift: '09:00 AM - 05:00 PM',
     techStack: 'React, Node.js, REST APIs, PostgreSQL',
     primaryProject: 'BlastBee Outreach Automation Platform',
@@ -35,6 +48,7 @@ export const GROWTH_ENGINEERS = [
     pipScore: 84,
     todayCommits: 1,
     todayLeads: 3,
+    todayConnections: 5,
     todayOutreach: 20,
     weeklyDevHours: 19,
     weeklyGrowthHours: 18,
@@ -49,6 +63,7 @@ export const GROWTH_ENGINEERS = [
     name: 'Dnyaneshwari Dandagawhal',
     email: 'dnyaneshwarirsd@gmail.com',
     role: 'Full Stack Growth Engineer',
+    designation: 'Growth Engineer (Dev & B2B)',
     shift: '09:00 AM - 05:00 PM',
     techStack: 'Full Stack Web, Python, Fastify, MongoDB',
     primaryProject: 'NexaAI Agent & Document Extractor',
@@ -56,6 +71,7 @@ export const GROWTH_ENGINEERS = [
     pipScore: 68,
     todayCommits: 1,
     todayLeads: 2,
+    todayConnections: 4,
     todayOutreach: 16,
     weeklyDevHours: 18.5,
     weeklyGrowthHours: 16,
@@ -70,6 +86,7 @@ export const GROWTH_ENGINEERS = [
     name: 'Shital Kantilal Bhade',
     email: 'shitalbhade74@gmail.com',
     role: 'Full Stack Growth Engineer',
+    designation: 'Growth Engineer (Dev & B2B)',
     shift: '09:00 AM - 05:00 PM',
     techStack: 'React, Redux, Express, MongoDB Atlas',
     primaryProject: 'Aparaitech Client Portal & Webhooks',
@@ -77,6 +94,7 @@ export const GROWTH_ENGINEERS = [
     pipScore: 91,
     todayCommits: 2,
     todayLeads: 5,
+    todayConnections: 7,
     todayOutreach: 25,
     weeklyDevHours: 20.5,
     weeklyGrowthHours: 18.5,
@@ -95,6 +113,184 @@ export const INITIAL_PROJECTS = [
   'Aparaitech HRMS & Growth Terminal',
   'HealthSync (Healthcare Booking & Patient Portal)',
   'Apex Logistics (Supply Chain Tracking SaaS)'
+];
+
+// Software Dev Tasks for Growth Engineers (Dev Sprint Section)
+export const INITIAL_GROWTH_TASKS = [
+  {
+    id: 'TSK-DEV-101',
+    title: 'Stripe Webhook Listener & State Tax Calculator',
+    project: 'NovaTax (US Tax & Compliance Engine)',
+    assignedTo: 'Ashvini Sanjay Rajput',
+    assignedEmail: 'rajputaashu204@gmail.com',
+    priority: 'High',
+    status: 'In Progress',
+    commitLink: 'https://github.com/aparaitech-org/novatax-core/commit/a8f219b',
+    dueDate: '2026-11-04',
+    description: 'Implement secure HMAC-SHA256 signature verification for incoming Stripe payment webhooks and trigger state-wise sales tax invoice dispatch.'
+  },
+  {
+    id: 'TSK-DEV-102',
+    title: 'Multi-Tenant Auth Token Refresh Interceptor',
+    project: 'NovaTax (US Tax & Compliance Engine)',
+    assignedTo: 'Ashvini Sanjay Rajput',
+    assignedEmail: 'rajputaashu204@gmail.com',
+    priority: 'Medium',
+    status: 'To Do',
+    commitLink: '',
+    dueDate: '2026-11-06',
+    description: 'Add Axios response interceptor to automatically renew expired JWT tokens using refresh token cookies.'
+  },
+  {
+    id: 'TSK-DEV-103',
+    title: 'SMTP Queue Worker & Bounce Back Rate Limiter',
+    project: 'BlastBee (B2B Email & Outreach Automation)',
+    assignedTo: 'Shraddha Dipak Dhepe',
+    assignedEmail: 'shraddhadhepe610@gmail.com',
+    priority: 'High',
+    status: 'Completed',
+    commitLink: 'https://github.com/aparaitech-org/blastbee/commit/7c32bf1',
+    dueDate: '2026-11-02',
+    description: 'Construct Redis BullMQ worker queue with jitter rate limiting to prevent Google Workspace SMTP spam triggers.'
+  },
+  {
+    id: 'TSK-DEV-104',
+    title: 'Apollo & LinkedIn Sourcing API Integration',
+    project: 'BlastBee (B2B Email & Outreach Automation)',
+    assignedTo: 'Shraddha Dipak Dhepe',
+    assignedEmail: 'shraddhadhepe610@gmail.com',
+    priority: 'Medium',
+    status: 'In Progress',
+    commitLink: '',
+    dueDate: '2026-11-05',
+    description: 'Integrate Apollo lead enrichment endpoint to append company size, revenue, and verified direct dial numbers.'
+  },
+  {
+    id: 'TSK-DEV-105',
+    title: 'PDF Medical Diagnostics OCR & Summary Parser',
+    project: 'NexaAI (Custom Autonomous AI Agents)',
+    assignedTo: 'Dnyaneshwari Dandagawhal',
+    assignedEmail: 'dnyaneshwarirsd@gmail.com',
+    priority: 'High',
+    status: 'In Progress',
+    commitLink: 'https://github.com/aparaitech-org/nexa-ai-agent/commit/4b81ef0',
+    dueDate: '2026-11-04',
+    description: 'Extract multi-page lab blood work PDF tables into structured JSON using LangChain and Gemini 1.5 Pro.'
+  },
+  {
+    id: 'TSK-DEV-106',
+    title: 'Custom Webhook Dispatcher & Client Lead Relay',
+    project: 'Aparaitech Client Portal & Webhooks',
+    assignedTo: 'Shital Kantilal Bhade',
+    assignedEmail: 'shitalbhade74@gmail.com',
+    priority: 'High',
+    status: 'Completed',
+    commitLink: 'https://github.com/aparaitech-org/client-portal/commit/9e14cc2',
+    dueDate: '2026-11-02',
+    description: 'Build real-time websocket and webhook dispatch pipeline when client schedules discovery calls.'
+  }
+];
+
+// How Clients Connected Today (The Partial BDA / Lead Generation Feed - NO cold calling)
+export const INITIAL_CLIENT_CONNECTIONS = [
+  {
+    id: 'conn-101',
+    clientName: 'Dr. Marcus Vance',
+    clientTitle: 'Managing Partner & Chief of Surgery',
+    company: 'Austin Premier Orthopedics',
+    city: 'Austin, TX',
+    channel: 'LinkedIn InMail',
+    targetService: 'Custom Patient Intake & HIPAA Cloud Portal',
+    status: 'Connected',
+    connectedAt: '10:45 AM',
+    engineerName: 'Ashvini Sanjay Rajput',
+    engineerId: 'AP7096',
+    notes: 'Accepted LinkedIn connection request. Replied asking for HIPAA compliance certification and demo video.'
+  },
+  {
+    id: 'conn-102',
+    clientName: 'Sarah Jenkins',
+    clientTitle: 'Operations Director',
+    company: 'Hill Country Freight & Logistics',
+    city: 'New Braunfels, TX',
+    channel: 'Personalized Cold Email (BlastBee)',
+    targetService: 'Fleet Tracking & Dispatch Mobile Web App',
+    status: 'Replied',
+    connectedAt: '11:30 AM',
+    engineerName: 'Ashvini Sanjay Rajput',
+    engineerId: 'AP7096',
+    notes: 'Responded to 2nd email sequence. Looking to replace legacy spreadsheets with real-time driver mobile app.'
+  },
+  {
+    id: 'conn-103',
+    clientName: 'David Reynolds',
+    clientTitle: 'VP of Engineering',
+    company: 'CloudForge Labs',
+    city: 'Dallas, TX',
+    channel: 'Upwork Custom Proposal',
+    targetService: 'React 18 & Node.js API Migration',
+    status: 'Replied',
+    connectedAt: '02:15 PM',
+    engineerName: 'Shraddha Dipak Dhepe',
+    engineerId: 'AP7092',
+    notes: 'Messaged on Upwork room: invited to 30-min technical screening call on Thursday.'
+  },
+  {
+    id: 'conn-104',
+    clientName: 'Elena Rostova',
+    clientTitle: 'Chief Technology Officer',
+    company: 'Veritas Financial Advisory',
+    city: 'Houston, TX',
+    channel: 'LinkedIn Sales Navigator',
+    targetService: 'NovaTax Client Portal Integration',
+    status: 'Meeting Booked',
+    connectedAt: '03:00 PM',
+    engineerName: 'Shraddha Dipak Dhepe',
+    engineerId: 'AP7092',
+    notes: 'Booked discovery Zoom demo through Calendly for Nov 5 at 3:00 PM EST.'
+  },
+  {
+    id: 'conn-105',
+    clientName: 'Robert Sterling',
+    clientTitle: 'Practice Owner',
+    company: 'Sterling Dental Group',
+    city: 'San Antonio, TX',
+    channel: 'Direct Website Lead Form',
+    targetService: 'Custom Web Booking & Online Payments',
+    status: 'Proposal Sent',
+    connectedAt: '03:45 PM',
+    engineerName: 'Shital Kantilal Bhade',
+    engineerId: 'AP7094',
+    notes: 'Sent final contract and milestone breakdown. Expecting 50% advance deposit.'
+  },
+  {
+    id: 'conn-106',
+    clientName: 'Michael Chang',
+    clientTitle: 'Head of Digital Commerce',
+    company: 'Pacific Heights Retail',
+    city: 'San Jose, CA',
+    channel: 'LinkedIn Connection & Chat',
+    targetService: 'Custom Multi-Store B2B Portal',
+    status: 'Meeting Booked',
+    connectedAt: '04:15 PM',
+    engineerName: 'Shital Kantilal Bhade',
+    engineerId: 'AP7094',
+    notes: 'Agreed to scope presentation. Discussed $5,000 budget for phase 1 prototype.'
+  },
+  {
+    id: 'conn-107',
+    clientName: 'Amanda Brooks',
+    clientTitle: 'Broker & Agency Founder',
+    company: 'Alamo Valley Properties',
+    city: 'New Braunfels, TX',
+    channel: 'Personalized Cold Email (BlastBee)',
+    targetService: 'Custom Property Listing & CRM',
+    status: 'Message Sent',
+    connectedAt: '04:20 PM',
+    engineerName: 'Dnyaneshwari Dandagawhal',
+    engineerId: 'AP7089',
+    notes: 'Cold email pitch sent with portfolio of custom real estate portals.'
+  }
 ];
 
 export const INITIAL_LEADS = [
@@ -307,8 +503,8 @@ export const SCHEDULE_RULES = [
   },
   {
     time: '01:45 PM – 04:30 PM',
-    title: 'B2B Client Outreach (50%)',
-    desc: 'Active lead sourcing & pitching: 20+ personalized emails, 5 Upwork/Freelancer bids, 10 Google Maps calls.',
+    title: 'B2B Client Outreach & Sourcing (50%)',
+    desc: 'High-intent client connections: LinkedIn InMail, Cold Email sequences (BlastBee), Upwork custom proposals.',
     type: 'growth',
     icon: 'fa-bullseye'
   },

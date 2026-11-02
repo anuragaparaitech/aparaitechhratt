@@ -47,7 +47,16 @@ function Navbar({
   
   const getRoleLabel = () => {
     if (isAdmin) return 'Super Admin'
-    if (currentUser.email?.toLowerCase() === 'anunand2004@gmail.com' || String(currentUser.empId) === '7017' || String(currentUser.empId) === 'AP7017') return 'Software & HR Lead'
+    if (currentUser.email?.toLowerCase() === 'anunand2004@gmail.com' || String(currentUser.empId) === '7017' || String(currentUser.empId) === 'AP7017') return 'Growth Team Lead & Admin'
+    const email = (currentUser.email || '').toLowerCase()
+    const id = String(currentUser.empId || '')
+    const name = (currentUser.name || '').toLowerCase()
+    if (email.includes('ashvini') || id === '7096' || id === 'AP7096' || name.includes('ashvini') ||
+        email.includes('shraddha') || id === '7092' || id === 'AP7092' || name.includes('shraddha') ||
+        email.includes('dnyaneshwari') || id === '7089' || id === 'AP7089' || name.includes('dnyaneshwari') ||
+        email.includes('shital') || id === '7094' || id === 'AP7094' || name.includes('shital')) {
+      return 'Growth Engineer (Dev & B2B)'
+    }
     if (currentUser.role === 'hr') return 'HR Manager'
     if (isManager) return currentUser.role === 'hr' ? 'HR Manager' : 'Team Manager'
     if (currentUser.department === 'Development' || currentUser.designation?.toLowerCase().includes('software')) {
@@ -155,7 +164,7 @@ function Navbar({
       </div>
 
       {/* Middle: Portal Switcher (For Management/Anurag, HR & Admin) */}
-      {canSwitchPortal && (
+      {canSwitchPortal ? (
         <div className="portal-switcher-header" style={{
           display: 'flex',
           alignItems: 'center',
@@ -257,6 +266,28 @@ function Navbar({
             </button>
           )}
         </div>
+      ) : (
+        portalMode === 'growth' && (
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            background: 'rgba(0, 163, 196, 0.12)',
+            border: '1px solid rgba(0, 163, 196, 0.35)',
+            borderRadius: '12px',
+            padding: '6px 14px',
+            color: '#38bdf8',
+            fontSize: '0.8rem',
+            fontWeight: '800',
+            letterSpacing: '0.02em'
+          }}>
+            <i className="fas fa-bolt" style={{ color: '#00A3C4' }}></i>
+            <span>Growth Engineer Portal</span>
+            <span style={{ fontSize: '0.7rem', background: '#00A3C4', color: '#0a192f', padding: '2px 6px', borderRadius: '6px', fontWeight: '900' }}>
+              50/50
+            </span>
+          </div>
+        )
       )}
 
       {/* Right User Actions */}

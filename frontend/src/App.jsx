@@ -151,21 +151,25 @@ function App() {
     )
   }
 
-  const canSwitchPortal = isAnuragOrSuperAdmin(currentUser) || isAshvini(currentUser)
+  // ONLY Anurag / Super Admin (TL of Growth Team & Overall Admin) can switch portals.
+  // Growth Engineers (Ashvini, Shraddha, Dnyaneshwari, Shital) are strictly locked to the Growth Portal.
+  // Ashvini is NOT senior and has the exact same permissions as other Growth Engineers.
+  const canSwitchPortal = isAnuragOrSuperAdmin(currentUser) && !isGrowthEngineer(currentUser)
 
   const getInitialPortalMode = (user) => {
     if (!user) return 'bda'
-    const saved = localStorage.getItem('aparaitech_portal_mode')
-    if (saved && ['growth', 'software', 'bda', 'hr'].includes(saved) && (user.role === 'admin' || user.role === 'hr' || user.email?.toLowerCase() === 'anunand2004@gmail.com' || String(user.empId) === '7017' || String(user.empId) === 'AP7017' || isGrowthEngineer(user))) {
-      return saved
-    }
+    // Growth Engineers always land on and remain strictly in Growth Portal
     if (isGrowthEngineer(user)) {
       return 'growth'
     }
+    const saved = localStorage.getItem('aparaitech_portal_mode')
+    if (saved && ['growth', 'software', 'bda', 'hr'].includes(saved) && (user.role === 'admin' || user.role === 'hr' || user.email?.toLowerCase() === 'anunand2004@gmail.com' || String(user.empId) === '7017' || String(user.empId) === 'AP7017')) {
+      return saved
+    }
     if (user.role === 'hr') return 'hr'
-    // Anurag Nand default is Software Portal with HR & BDA access
+    // Anurag Nand (TL of Growth Team & Admin) default is Growth Portal
     if (user.email?.toLowerCase() === 'anunand2004@gmail.com' || String(user.empId) === '7017' || String(user.empId) === 'AP7017') {
-      return 'software'
+      return 'growth'
     }
     if (isGrowthEngineer(user)) {
       return 'growth'
@@ -184,8 +188,7 @@ function App() {
       desig.includes('software') ||
       desig.includes('developer') ||
       desig.includes('engineer') ||
-      desig.includes('intern') ||
-      isAshvini(user)
+      desig.includes('intern')
     )
     return isDev ? 'software' : 'bda'
   }
@@ -428,6 +431,12 @@ function App() {
   }
 
   const handleTogglePortal = (mode) => {
+    // Growth Engineers cannot switch out of Growth Portal
+    if (isGrowthEngineer(currentUser)) {
+      setPortalMode('growth')
+      setActiveTab('growthPortal')
+      return
+    }
     setPortalMode(mode)
     localStorage.setItem('aparaitech_portal_mode', mode)
     if (mode === 'growth') {
