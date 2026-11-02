@@ -167,6 +167,28 @@ function Navbar({
           boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.2)'
         }}>
           <button
+            onClick={() => onTogglePortal('growth')}
+            title="Switch to Full Stack Growth Engineer Portal (50/50 Dev & B2B)"
+            style={{
+              background: portalMode === 'growth' ? 'linear-gradient(135deg, #0a192f, #00A3C4)' : 'transparent',
+              color: portalMode === 'growth' ? '#ffffff' : '#94a3b8',
+              border: 'none',
+              borderRadius: '9px',
+              padding: '6px 12px',
+              fontSize: '0.78rem',
+              fontWeight: '700',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              transition: 'all 0.2s ease',
+              boxShadow: portalMode === 'growth' ? '0 2px 8px rgba(0,163,196,0.45)' : 'none'
+            }}
+          >
+            <i className="fas fa-bolt" style={{ color: portalMode === 'growth' ? '#ffffff' : '#00A3C4' }}></i>
+            <span>Growth 50/50</span>
+          </button>
+          <button
             onClick={() => onTogglePortal('software')}
             title="Switch to Software Development Portal"
             style={{

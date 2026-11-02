@@ -15,6 +15,7 @@ import SplashScreen from './components/SplashScreen'
 import { messageAPI } from './services/api'
 
 // Software Portal Components
+import GrowthEngineerPortal from './components/growth/GrowthEngineerPortal'
 import SoftwareDashboard from './components/SoftwareDashboard'
 import SoftwareTaskManager from './components/SoftwareTaskManager'
 import SoftwareProjectManager from './components/SoftwareProjectManager'
@@ -63,6 +64,7 @@ const ADMIN_NAV = [
 // ── Software Team sidebar nav definition ────────────────────────────────────
 const SOFTWARE_NAV = [
   // 1. Software Workspace
+  { id: 'growthPortal', icon: 'fa-bolt', label: 'Growth Hub (50/50)', group: 'Software Workspace', badgeText: 'HYBRID' },
   { id: 'softwareDashboard',    icon: 'fa-laptop-code',     label: 'Software Dashboard',  group: 'Software Workspace' },
   { id: 'softwareTasks',        icon: 'fa-tasks',           label: 'Sprint Tasks Board',  group: 'Software Workspace' },
   { id: 'softwareProjects',     icon: 'fa-project-diagram', label: 'Projects Hub',        group: 'Software Workspace' },
@@ -113,12 +115,19 @@ function App() {
     return saved ? JSON.parse(saved) : null
   })
 
-  const isAshvini = (u) => {
+  const isGrowthEngineer = (u) => {
     if (!u) return false
     const email = u.email?.toLowerCase().trim() || ''
     const empId = String(u.empId || '').trim()
-    return email === 'rajputaashu204@gmail.com' || empId === '7096' || empId === 'AP7096' || (u.name && u.name.toLowerCase().includes('ashvini'))
+    const name = (u.name || '').toLowerCase()
+    return (
+      email === 'rajputaashu204@gmail.com' || empId === '7096' || empId === 'AP7096' || name.includes('ashvini') ||
+      email === 'shraddhadhepe610@gmail.com' || empId === '7092' || empId === 'AP7092' || name.includes('shraddha') ||
+      email === 'dnyaneshwarirsd@gmail.com' || email === 'dandagawhaldnyaneshwari@gmail.com' || empId === '7089' || empId === 'AP7089' || name.includes('dnyaneshwari') ||
+      email === 'shitalbhade74@gmail.com' || empId === '7094' || empId === 'AP7094' || name.includes('shital')
+    )
   }
+  const isAshvini = isGrowthEngineer
 
   // Permission helpers: Anurag (Management/Lead), HR, Super Admin, and Ashvini can switch portals.
   // Vivek and Mahesh are strictly software developers and stay in the software portal.
@@ -147,17 +156,19 @@ function App() {
   const getInitialPortalMode = (user) => {
     if (!user) return 'bda'
     const saved = localStorage.getItem('aparaitech_portal_mode')
-    if (saved && ['software', 'bda', 'hr'].includes(saved) && (user.role === 'admin' || user.role === 'hr' || user.email?.toLowerCase() === 'anunand2004@gmail.com' || String(user.empId) === '7017' || String(user.empId) === 'AP7017' || isAshvini(user))) {
+    if (saved && ['growth', 'software', 'bda', 'hr'].includes(saved) && (user.role === 'admin' || user.role === 'hr' || user.email?.toLowerCase() === 'anunand2004@gmail.com' || String(user.empId) === '7017' || String(user.empId) === 'AP7017' || isGrowthEngineer(user))) {
       return saved
+    }
+    if (isGrowthEngineer(user)) {
+      return 'growth'
     }
     if (user.role === 'hr') return 'hr'
     // Anurag Nand default is Software Portal with HR & BDA access
     if (user.email?.toLowerCase() === 'anunand2004@gmail.com' || String(user.empId) === '7017' || String(user.empId) === 'AP7017') {
       return 'software'
     }
-    // Ashvini has access to Software portal as well
-    if (isAshvini(user)) {
-      return 'software'
+    if (isGrowthEngineer(user)) {
+      return 'growth'
     }
     if (user.role === 'admin') {
       return 'hr'
@@ -419,7 +430,9 @@ function App() {
   const handleTogglePortal = (mode) => {
     setPortalMode(mode)
     localStorage.setItem('aparaitech_portal_mode', mode)
-    if (mode === 'software') {
+    if (mode === 'growth') {
+      setActiveTab('growthPortal')
+    } else if (mode === 'software') {
       setActiveTab('softwareDashboard')
     } else if (mode === 'hr') {
       setActiveTab('adminPanel')
@@ -432,8 +445,8 @@ function App() {
         setActiveTab('dashboard')
       }
     }
-    const modeName = mode === 'software' ? 'Software Team' : (mode === 'hr' ? 'Human Resources (HR)' : 'BDA Calling')
-    showToast(`Switched to ${modeName} Portal`, '#2563eb')
+    const modeName = mode === 'growth' ? 'Growth Engineer 50/50' : (mode === 'software' ? 'Software Team' : (mode === 'hr' ? 'Human Resources (HR)' : 'BDA Calling'))
+    showToast(`Switched to ${modeName} Portal`, '#00A3C4')
   }
 
   // Navigate to an admin section or top-level tab
@@ -487,9 +500,10 @@ function App() {
             onOpenChangePin={() => setIsGlobalPinOpen(true)}
           />
 
-          <div className="main-layout" style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', width: '100%', padding: '1.5rem' }}>
+          <div className="main-layout" style={{ display: 'flex', gap: portalMode === 'growth' ? '0' : '1.5rem', flexWrap: 'wrap', width: '100%', padding: portalMode === 'growth' ? '0' : '1.5rem' }}>
 
-            {/* ── Desktop Sidebar Navigation Card (Hidden on mobile <1024px) ─────────────────── */}
+            {/* ── Desktop Sidebar Navigation Card (Hidden in Growth Mode & mobile <1024px) ─────────────────── */}
+            {portalMode !== 'growth' && (
             <div className="sidebar-card desktop-sidebar" style={{
               background: '#ffffff',
               borderRadius: '24px',
@@ -516,6 +530,29 @@ function App() {
                   gap: '4px',
                   marginBottom: '1rem'
                 }}>
+                  <button
+                    onClick={() => handleTogglePortal('growth')}
+                    style={{
+                      flex: 1,
+                      padding: '8px 6px',
+                      borderRadius: '10px',
+                      border: 'none',
+                      fontSize: '0.74rem',
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: '4px',
+                      background: portalMode === 'growth' ? 'linear-gradient(135deg, #0a192f, #00A3C4)' : 'transparent',
+                      color: portalMode === 'growth' ? '#ffffff' : '#64748b',
+                      boxShadow: portalMode === 'growth' ? '0 2px 8px rgba(0,163,196,0.3)' : 'none',
+                      transition: 'all 0.2s ease'
+                    }}
+                  >
+                    <i className="fas fa-bolt" style={{ color: portalMode === 'growth' ? '#ffffff' : '#00A3C4' }}></i>
+                    Growth
+                  </button>
                   <button
                     onClick={() => handleTogglePortal('software')}
                     style={{
@@ -910,9 +947,19 @@ function App() {
                 )
               )}
             </div>
+            )}
 
             {/* ── Main Content Pane ────────────────────────────────────── */}
             <div className="content-pane" style={{ flex: 1, minWidth: '320px' }}>
+
+              {/* ────────────────── FULL STACK GROWTH ENGINEER PORTAL (50/50) ────────────────── */}
+              {(portalMode === 'growth' || activeTab === 'growthPortal') && (
+                <GrowthEngineerPortal
+                  currentUser={currentUser}
+                  onNavigateHome={() => handleTogglePortal('software')}
+                  showToast={showToast}
+                />
+              )}
 
               {/* ────────────────── HR PORTAL VIEWS ────────────────── */}
               {portalMode === 'hr' && (
@@ -1271,6 +1318,29 @@ function App() {
                       gap: '4px',
                       marginBottom: '1rem'
                     }}>
+                      <button
+                        onClick={() => {
+                          handleTogglePortal('growth')
+                          setMobileDrawerOpen(false)
+                        }}
+                        style={{
+                          flex: 1,
+                          padding: '8px 6px',
+                          borderRadius: '8px',
+                          border: 'none',
+                          fontSize: '0.74rem',
+                          fontWeight: '700',
+                          cursor: 'pointer',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '4px',
+                          background: portalMode === 'growth' ? 'linear-gradient(135deg, #0a192f, #00A3C4)' : 'transparent',
+                          color: portalMode === 'growth' ? '#ffffff' : '#64748b'
+                        }}
+                      >
+                        <i className="fas fa-bolt" style={{ color: portalMode === 'growth' ? '#ffffff' : '#00A3C4' }}></i> Growth
+                      </button>
                       <button
                         onClick={() => {
                           handleTogglePortal('software')
