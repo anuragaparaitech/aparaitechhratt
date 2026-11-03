@@ -41,6 +41,20 @@ export const SHIFTS = {
     graceMinutes: 10,
     lateLoginLimit: '17:10',
     color: '#d97706'
+  },
+  shift_growth: {
+    id: 'shift_growth',
+    name: 'Shift Growth: Full Stack Growth Engineer',
+    label: 'Growth Shift (09:00 AM - 05:00 PM)',
+    department: 'Growth',
+    roleLabel: 'Growth Engineer (Software & Lead Gen)',
+    startTime: '09:00',
+    endTime: '17:00',
+    duration: '8 Hours',
+    durationHours: 8,
+    graceMinutes: 15,
+    lateLoginLimit: '09:15',
+    color: '#00A3C4'
   }
 }
 

@@ -5,6 +5,7 @@ export default function DailyWorkTracker({
   currentEngineer,
   eodReports = [],
   onAddReport,
+  isGrowthTL = false,
   showToast
 }) {
   const [commitLink, setCommitLink] = useState('');
@@ -12,10 +13,16 @@ export default function DailyWorkTracker({
   const [blockers, setBlockers] = useState('');
   const [morningSprintDone, setMorningSprintDone] = useState(true);
 
-  const [leadsSourced, setLeadsSourced] = useState(3);
-  const [outreachSent, setOutreachSent] = useState(20);
+  const [leadsSourced, setLeadsSourced] = useState(4);
+  const [clientsConnected, setClientsConnected] = useState(22);
   const [positiveReplies, setPositiveReplies] = useState(1);
   const [clientNotes, setClientNotes] = useState('');
+  const [channelsUsed, setChannelsUsed] = useState({
+    linkedin: true,
+    upwork: true,
+    email: true,
+    inbound: false
+  });
 
   const [now, setNow] = useState(new Date());
   const [overrideLock, setOverrideLock] = useState(false);
@@ -53,6 +60,12 @@ export default function DailyWorkTracker({
 
     setIsSubmitting(true);
     setTimeout(() => {
+      const activeChannelsList = [];
+      if (channelsUsed.linkedin) activeChannelsList.push('LinkedIn');
+      if (channelsUsed.upwork) activeChannelsList.push('Upwork');
+      if (channelsUsed.email) activeChannelsList.push('Cold Email');
+      if (channelsUsed.inbound) activeChannelsList.push('Web Inbound');
+
       const newReport = {
         id: `EOD-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${Math.floor(Math.random() * 900 + 100)}`,
         date: new Date().toISOString().slice(0, 10),
@@ -63,17 +76,18 @@ export default function DailyWorkTracker({
         blockers: blockers.trim() || 'No blockers reported.',
         morningSprintDone,
         leadsSourced: Number(leadsSourced),
-        outreachSent: Number(outreachSent),
+        clientsConnected: Number(clientsConnected),
+        connectionChannels: activeChannelsList,
         positiveReplies: Number(positiveReplies),
         clientNotes: clientNotes.trim() || 'Outreach executed across target LinkedIn/Upwork prospects.',
         submittedAt: now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         status: 'Submitted',
-        managerComment: 'Pending manager review'
+        managerComment: 'Pending review by Team Lead Anurag Nand'
       };
 
       if (onAddReport) onAddReport(newReport);
       if (showToast) showToast('Dual EOD Work Report successfully submitted before 5:00 PM!', 'success');
-      
+
       // Reset inputs
       setCommitLink('');
       setBlockers('');
@@ -100,12 +114,14 @@ export default function DailyWorkTracker({
             <span className="text-xs font-semibold text-slate-500">
               Engineer: <strong className="text-slate-900">{currentEngineer.name}</strong> ({currentEngineer.id})
             </span>
+            <span className="text-xs text-slate-400">·</span>
+            <span className="text-xs font-bold text-slate-700">TL: Anurag Nand</span>
           </div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
             Daily Work Tracker (The 50/50 Split)
           </h1>
           <p className="text-sm text-slate-500 mt-1">
-            Log your morning software engineering sprint and afternoon B2B commercial outreach.
+            Log your morning software engineering sprint (09:00 AM &ndash; 01:00 PM) and afternoon B2B client connections (01:45 PM &ndash; 04:30 PM).
           </p>
         </div>
 
@@ -146,7 +162,7 @@ export default function DailyWorkTracker({
                 </div>
                 <div>
                   <h2 className="text-base font-black text-slate-900">
-                    Section A: Software Engineering
+                    Section A: Software Engineering (50%)
                   </h2>
                   <p className="text-xs text-slate-500 font-medium">Morning Sprint: 09:00 AM &ndash; 01:00 PM</p>
                 </div>
@@ -176,7 +192,7 @@ export default function DailyWorkTracker({
                   />
                 </div>
                 <p className="text-[11px] text-slate-500 mt-1.5">
-                  Must be pushed to organization feature branch before 1:00 PM.
+                  Must be committed to organization feature branch before 1:00 PM.
                 </p>
               </div>
 
@@ -234,7 +250,7 @@ export default function DailyWorkTracker({
           </div>
 
           {/* ============================================================ */}
-          {/* SECTION B: B2B LEAD GENERATION (50% Afternoon) */}
+          {/* SECTION B: B2B LEAD GEN & CLIENT CONNECTIONS (50% Afternoon) */}
           {/* ============================================================ */}
           <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-6 hover:shadow-md transition-all">
             <div className="flex items-center justify-between pb-4 mb-6 border-b border-slate-100">
@@ -244,9 +260,9 @@ export default function DailyWorkTracker({
                 </div>
                 <div>
                   <h2 className="text-base font-black text-slate-900">
-                    Section B: B2B Growth & Outreach
+                    Section B: B2B Client Connections (50%)
                   </h2>
-                  <p className="text-xs text-slate-500 font-medium">Afternoon Sprint: 01:45 PM &ndash; 04:30 PM</p>
+                  <p className="text-xs text-slate-500 font-medium">Afternoon Sprint: 01:45 PM &ndash; 04:30 PM (No Telecalling)</p>
                 </div>
               </div>
               <span className="text-xs font-bold px-2.5 py-1 rounded-full bg-cyan-50 text-cyan-700 border border-cyan-200">
@@ -259,7 +275,7 @@ export default function DailyWorkTracker({
               <div className="grid grid-cols-3 gap-3">
                 <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-center">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    Leads Sourced
+                    Leads Found
                   </div>
                   <input
                     type="number"
@@ -273,13 +289,13 @@ export default function DailyWorkTracker({
 
                 <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-center">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    Outreach Sent
+                    Connected Today
                   </div>
                   <input
                     type="number"
                     min={0}
-                    value={outreachSent}
-                    onChange={(e) => setOutreachSent(Math.max(0, parseInt(e.target.value) || 0))}
+                    value={clientsConnected}
+                    onChange={(e) => setClientsConnected(Math.max(0, parseInt(e.target.value) || 0))}
                     className="w-full text-center text-xl font-black text-slate-900 bg-transparent border-none focus:outline-none focus:ring-1 focus:ring-cyan-500 rounded-md"
                   />
                   <div className="text-[10px] text-slate-400 mt-1 font-medium">Target: 20+</div>
@@ -287,7 +303,7 @@ export default function DailyWorkTracker({
 
                 <div className="bg-slate-50 p-3.5 rounded-xl border border-slate-200 text-center">
                   <div className="text-[10px] font-bold uppercase tracking-wider text-slate-500 mb-1">
-                    Replies
+                    Replies Received
                   </div>
                   <input
                     type="number"
@@ -305,61 +321,101 @@ export default function DailyWorkTracker({
                 <div className="text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
                   Channels Verified Today:
                 </div>
-                <div className="flex flex-wrap gap-2 text-xs">
-                  <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-semibold flex items-center gap-1.5">
-                    <i className="fa-brands fa-linkedin text-blue-600"></i> LinkedIn (CTO outreach)
-                  </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-semibold flex items-center gap-1.5">
-                    <i className="fa-solid fa-envelope text-rose-500"></i> BlastBee Cold Email
-                  </span>
-                  <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 font-semibold flex items-center gap-1.5">
-                    <i className="fa-solid fa-map-location-dot text-emerald-600"></i> Google Maps Scraper
-                  </span>
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <label className="flex items-center gap-2 p-2 bg-white rounded-lg border border-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={channelsUsed.linkedin}
+                      onChange={(e) => setChannelsUsed({ ...channelsUsed, linkedin: e.target.checked })}
+                      className="rounded text-cyan-600"
+                    />
+                    <span className="font-semibold text-slate-700 flex items-center gap-1">
+                      <i className="fa-brands fa-linkedin text-blue-600"></i> LinkedIn (CTO outreach)
+                    </span>
+                  </label>
+                  <label className="flex items-center gap-2 p-2 bg-white rounded-lg border border-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={channelsUsed.upwork}
+                      onChange={(e) => setChannelsUsed({ ...channelsUsed, upwork: e.target.checked })}
+                      className="rounded text-cyan-600"
+                    />
+                    <span className="font-semibold text-slate-700 flex items-center gap-1">
+                      <i className="fa-brands fa-upwork text-emerald-600"></i> Upwork Proposals
+                    </span>
+                  </label>
+                  <label className="flex items-center gap-2 p-2 bg-white rounded-lg border border-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={channelsUsed.email}
+                      onChange={(e) => setChannelsUsed({ ...channelsUsed, email: e.target.checked })}
+                      className="rounded text-cyan-600"
+                    />
+                    <span className="font-semibold text-slate-700 flex items-center gap-1">
+                      <i className="fa-solid fa-envelope text-rose-500"></i> BlastBee Cold Email
+                    </span>
+                  </label>
+                  <label className="flex items-center gap-2 p-2 bg-white rounded-lg border border-slate-200 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={channelsUsed.inbound}
+                      onChange={(e) => setChannelsUsed({ ...channelsUsed, inbound: e.target.checked })}
+                      className="rounded text-cyan-600"
+                    />
+                    <span className="font-semibold text-slate-700 flex items-center gap-1">
+                      <i className="fa-solid fa-globe text-cyan-600"></i> Inbound / Demo
+                    </span>
+                  </label>
                 </div>
               </div>
 
               {/* Client Notes & Requirements */}
               <div>
                 <label className="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">
-                  Client Feedback, Custom Tech Needs & Notes
+                  Client Technical Requirements, Leads Found & Deal Notes
                 </label>
                 <textarea
                   rows={3}
                   value={clientNotes}
                   onChange={(e) => setClientNotes(e.target.value)}
-                  placeholder="e.g. Austin Orthopedics requested quote for HIPAA portal. Sent follow-up proposal."
+                  placeholder="e.g. Connected with Hill Country Freight (Director of Ops) & CloudForge Labs (CTO). Austin Orthopedics requested custom patient intake quote."
                   className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-900 placeholder-slate-400 focus:bg-white focus:outline-none focus:ring-2 focus:ring-cyan-500 focus:border-transparent transition"
                 ></textarea>
+                <p className="text-[11px] text-slate-400 mt-1">
+                  *Notice: Cold calling & telemarketing lists are disabled. Focus exclusively on digital custom software B2B client connections.
+                </p>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Lockout & Submit Bar */}
-        <div className="p-6 bg-white rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
+        {/* Action Button Bar */}
+        <div className="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="text-xs text-slate-600 flex items-center gap-2">
             <i className="fa-solid fa-shield-halved text-cyan-600 text-base"></i>
             <span>
-              By submitting, you certify that all GitHub commits and B2B outreach numbers are authentic and verified.
+              By submitting, you certify that all GitHub commits and client connection numbers are authentic. Reviewed daily by Team Lead Anurag Nand.
             </span>
           </div>
 
           <div className="flex items-center gap-4 w-full sm:w-auto">
-            {/* Manager Override Toggle for testing */}
-            <label className="flex items-center gap-2 text-[11px] text-slate-500 cursor-pointer select-none">
-              <input
-                type="checkbox"
-                checked={overrideLock}
-                onChange={(e) => setOverrideLock(e.target.checked)}
-                className="w-3.5 h-3.5 text-slate-700 rounded border-slate-300"
-              />
-              Override 5 PM Lock (Demo)
-            </label>
+            {/* Manager Override Toggle for testing (Only for TL Anurag/Admin) */}
+            {isGrowthTL && (
+              <label className="flex items-center gap-2 text-[11px] text-purple-700 font-bold cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={overrideLock}
+                  onChange={(e) => setOverrideLock(e.target.checked)}
+                  className="w-3.5 h-3.5 text-purple-600 rounded border-slate-300"
+                />
+                TL Override Lock
+              </label>
+            )}
 
             <button
               type="submit"
               disabled={isPastCutoff || isSubmitting}
-              className={`px-8 py-3.5 rounded-xl text-sm font-bold tracking-wide transition-all shadow-md flex items-center justify-center gap-2.5 ${
+              className={`px-8 py-3.5 rounded-xl text-sm font-bold tracking-wide transition-all shadow-md flex items-center justify-center gap-2.5 cursor-pointer ${
                 isPastCutoff
                   ? 'bg-slate-300 text-slate-500 cursor-not-allowed shadow-none'
                   : 'bg-slate-900 hover:bg-slate-800 text-white hover:shadow-lg active:scale-95'
@@ -394,7 +450,7 @@ export default function DailyWorkTracker({
               Submitted EOD Reports History
             </h3>
             <p className="text-xs text-slate-500 font-medium">
-              Review recent verified EOD submissions and manager feedback.
+              Review recent verified EOD submissions and Team Lead feedback.
             </p>
           </div>
           <span className="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">
@@ -408,67 +464,83 @@ export default function DailyWorkTracker({
           </div>
         ) : (
           <div className="space-y-4">
-            {myReports.map((rep) => (
+            {myReports.map((report) => (
               <div
-                key={rep.id}
-                className="p-5 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-slate-50 transition"
+                key={report.id}
+                className="p-5 rounded-xl border border-slate-200/80 bg-slate-50/50 hover:bg-white hover:border-slate-300 transition-all space-y-3"
               >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="text-xs font-bold text-slate-900">{rep.date}</span>
-                    <span className="text-xs text-slate-400">·</span>
-                    <span className="text-xs text-slate-600 font-mono">{rep.submittedAt}</span>
-                    <span className="text-xs text-slate-400">·</span>
-                    <span className="text-xs font-semibold text-slate-700">{rep.project}</span>
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3 border-b border-slate-200/60">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-black text-slate-900 font-mono">
+                      {report.id}
+                    </span>
+                    <span className="text-slate-300">·</span>
+                    <span className="text-xs font-medium text-slate-500">
+                      {report.date} at {report.submittedAt}
+                    </span>
+                    <span className="text-slate-300">·</span>
+                    <span className="text-xs font-bold text-slate-700">
+                      {report.project}
+                    </span>
                   </div>
-                  <span
-                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                      rep.status === 'Approved'
-                        ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                        : 'bg-amber-50 text-amber-700 border border-amber-200'
-                    }`}
-                  >
+                  <div className="flex items-center gap-2">
                     <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        rep.status === 'Approved' ? 'bg-emerald-500' : 'bg-amber-500'
+                      className={`text-xs font-bold px-2.5 py-0.5 rounded-full border ${
+                        report.status === 'Approved'
+                          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                          : 'bg-amber-50 text-amber-700 border-amber-200'
                       }`}
-                    ></span>
-                    {rep.status}
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs text-slate-600 mb-3">
-                  <div>
-                    <strong className="text-slate-800">GitHub Commit:</strong>{' '}
-                    <a
-                      href={rep.commitLink}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-cyan-600 hover:text-cyan-700 font-mono underline"
                     >
-                      {rep.commitLink}
-                    </a>
-                    {rep.blockers && rep.blockers !== 'No blockers reported.' && (
-                      <div className="mt-1 text-slate-500">
-                        <strong className="text-slate-700">Blockers:</strong> {rep.blockers}
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <strong className="text-slate-800">B2B Leads:</strong> Sourced: {rep.leadsSourced} | Outreach: {rep.outreachSent} | Positive Replies: {rep.positiveReplies}
-                    {rep.clientNotes && (
-                      <div className="mt-1 text-slate-500">
-                        <strong className="text-slate-700">Notes:</strong> {rep.clientNotes}
-                      </div>
-                    )}
+                      {report.status}
+                    </span>
                   </div>
                 </div>
 
-                {rep.managerComment && (
-                  <div className="pt-3 border-t border-slate-200/60 flex items-start gap-2 text-xs text-slate-700 bg-white p-2.5 rounded-lg border border-slate-200/50">
-                    <i className="fa-solid fa-comment-dots text-cyan-600 mt-0.5"></i>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                  <div>
+                    <span className="font-bold text-slate-700 uppercase tracking-wider text-[10px]">
+                      GitHub Verified Commit:
+                    </span>
+                    <div className="mt-1">
+                      <a
+                        href={report.commitLink}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-cyan-700 font-mono font-medium hover:underline break-all flex items-center gap-1.5"
+                      >
+                        <i className="fa-brands fa-github text-slate-700"></i>
+                        <span>{report.commitLink}</span>
+                      </a>
+                    </div>
+                    {report.blockers && report.blockers !== 'None' && (
+                      <div className="mt-2 text-slate-500">
+                        <strong>Blockers:</strong> {report.blockers}
+                      </div>
+                    )}
+                  </div>
+
+                  <div>
+                    <span className="font-bold text-slate-700 uppercase tracking-wider text-[10px]">
+                      B2B Client Connections & Sourced Leads:
+                    </span>
+                    <div className="mt-1 flex items-center gap-3 text-slate-700 font-medium">
+                      <span>Leads Found: <strong className="font-black text-slate-900">{report.leadsSourced}</strong></span>
+                      <span>·</span>
+                      <span>Clients Connected: <strong className="font-black text-slate-900">{report.clientsConnected || report.outreachSent}</strong></span>
+                      <span>·</span>
+                      <span>Replies: <strong className="font-black text-emerald-600">{report.positiveReplies}</strong></span>
+                    </div>
+                    <div className="mt-1 text-slate-600 italic">
+                      "{report.clientNotes}"
+                    </div>
+                  </div>
+                </div>
+
+                {report.managerComment && (
+                  <div className="pt-2 text-xs bg-purple-50/60 p-3 rounded-lg border border-purple-100 text-purple-900 flex items-start gap-2">
+                    <i className="fa-solid fa-comment-dots text-purple-600 mt-0.5"></i>
                     <div>
-                      <strong className="text-slate-900">Manager Review:</strong> {rep.managerComment}
+                      <strong className="font-bold">Team Lead Review:</strong> {report.managerComment}
                     </div>
                   </div>
                 )}

@@ -24,7 +24,7 @@ const DailyReportSchema = new mongoose.Schema({
   },
   reportType: {
     type: String,
-    enum: ['bda', 'software'],
+    enum: ['bda', 'software', 'growth'],
     default: 'bda'
   },
   reportDate: {
@@ -36,6 +36,43 @@ const DailyReportSchema = new mongoose.Schema({
     type: String,
     required: true, // Format: HH:MM or HH:MM AM/PM
     trim: true
+  },
+
+  // ── Growth & Lead Generation Specific Fields ─────────────────────────
+  leadsSourced: {
+    type: Number,
+    default: 0
+  },
+  targetedCity: {
+    type: String,
+    default: '',
+    trim: true
+  },
+  targetedRole: {
+    type: String,
+    default: '',
+    trim: true
+  },
+  mailsSent: {
+    type: Number,
+    default: 0
+  },
+  positiveReplies: {
+    type: Number,
+    default: 0
+  },
+  commitLink: {
+    type: String,
+    default: '',
+    trim: true
+  },
+  leadInfo: {
+    type: String,
+    default: ''
+  },
+  leadsList: {
+    type: Array,
+    default: []
   },
 
   // ── Software Engineering Specific Report Fields ─────────────────────────

@@ -965,7 +965,8 @@ function App() {
               {(portalMode === 'growth' || activeTab === 'growthPortal') && (
                 <GrowthEngineerPortal
                   currentUser={currentUser}
-                  onNavigateHome={() => handleTogglePortal('software')}
+                  setCurrentUser={setCurrentUser}
+                  onNavigateHome={canSwitchPortal ? () => handleTogglePortal('software') : null}
                   showToast={showToast}
                 />
               )}

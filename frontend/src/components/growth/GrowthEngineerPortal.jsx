@@ -3,9 +3,7 @@ import {
   GROWTH_ENGINEERS,
   GROWTH_TEAM_LEAD,
   INITIAL_LEADS,
-  INITIAL_EOD_REPORTS,
-  INITIAL_GROWTH_TASKS,
-  INITIAL_CLIENT_CONNECTIONS
+  INITIAL_EOD_REPORTS
 } from './growthState';
 import GrowthDashboard from './GrowthDashboard';
 import DailyWorkTracker from './DailyWorkTracker';
@@ -13,27 +11,36 @@ import LeadPipelineKanban from './LeadPipelineKanban';
 import TargetPerformanceView from './TargetPerformanceView';
 import ScheduleAndRulesPanel from './ScheduleAndRulesPanel';
 import GrowthAdminManagerView from './GrowthAdminManagerView';
-import SoftwareDevHub from './SoftwareDevHub';
-import ClientConnectionsAndLeads from './ClientConnectionsAndLeads';
+import GrowthSoftwareDevView from './GrowthSoftwareDevView';
+import EmployeePanel from '../EmployeePanel';
+
+export const isGrowthTLUser = (u) => {
+  if (!u) return false;
+  const email = (u.email || '').toLowerCase().trim();
+  const empId = String(u.empId || '').trim().toUpperCase();
+  return (
+    u.role === 'admin' ||
+    u.role === 'hr' ||
+    email === 'anunand2004@gmail.com' ||
+    email === 'anurag.aparaitech@gmail.com' ||
+    empId === '7017' ||
+    empId === 'AP7017'
+  );
+};
 
 export default function GrowthEngineerPortal({
   currentUser,
+  setCurrentUser,
   onNavigateHome,
   showToast
 }) {
-  // Check if current user is Anurag Nand (Team Leader of Growth Team) or Super Admin
-  const isTL = Boolean(
-    currentUser?.role === 'admin' ||
-    currentUser?.email?.toLowerCase().trim() === 'anunand2004@gmail.com' ||
-    String(currentUser?.empId).trim() === '7017' ||
-    String(currentUser?.empId).trim() === 'AP7017'
-  );
+  const isTL = isGrowthTLUser(currentUser);
 
   // Determine initial engineer matching currentUser if possible
   const findMatchingEngineer = () => {
     if (!currentUser) return GROWTH_ENGINEERS[0];
     const email = (currentUser.email || '').toLowerCase().trim();
-    const id = String(currentUser.empId || '').trim();
+    const id = String(currentUser.empId || '').trim().toUpperCase();
     const name = (currentUser.name || '').toLowerCase();
 
     const match = GROWTH_ENGINEERS.find(
@@ -48,10 +55,18 @@ export default function GrowthEngineerPortal({
 
   const [activeSubTab, setActiveSubTab] = useState('dashboard');
   const [selectedEngineer, setSelectedEngineer] = useState(findMatchingEngineer());
-
-  // User role: ONLY Anurag/Admin can be 'admin' (TL Manager View).
-  // Ashvini is strictly a Growth Engineer with ZERO senior rights or manager access.
   const [userRole, setUserRole] = useState(isTL ? 'admin' : 'engineer');
+
+  // Enforce role and engineer locking for regular engineers (Ashvini, Shraddha, etc.)
+  useEffect(() => {
+    if (!isTL) {
+      setUserRole('engineer');
+      setSelectedEngineer(findMatchingEngineer());
+      if (activeSubTab === 'admin') {
+        setActiveSubTab('dashboard');
+      }
+    }
+  }, [currentUser, isTL]);
 
   // Global state stored in localStorage for persistence
   const [leads, setLeads] = useState(() => {
@@ -69,16 +84,6 @@ export default function GrowthEngineerPortal({
     return saved ? JSON.parse(saved) : GROWTH_ENGINEERS;
   });
 
-  const [tasks, setTasks] = useState(() => {
-    const saved = localStorage.getItem('aparaitech_growth_tasks');
-    return saved ? JSON.parse(saved) : INITIAL_GROWTH_TASKS;
-  });
-
-  const [connections, setConnections] = useState(() => {
-    const saved = localStorage.getItem('aparaitech_growth_client_connections');
-    return saved ? JSON.parse(saved) : INITIAL_CLIENT_CONNECTIONS;
-  });
-
   // Sync to localStorage
   useEffect(() => {
     localStorage.setItem('aparaitech_growth_leads', JSON.stringify(leads));
@@ -92,49 +97,6 @@ export default function GrowthEngineerPortal({
     localStorage.setItem('aparaitech_growth_engineers', JSON.stringify(engineersList));
   }, [engineersList]);
 
-  useEffect(() => {
-    localStorage.setItem('aparaitech_growth_tasks', JSON.stringify(tasks));
-  }, [tasks]);
-
-  useEffect(() => {
-    localStorage.setItem('aparaitech_growth_client_connections', JSON.stringify(connections));
-  }, [connections]);
-
-  // Handler for adding a new Dev Task
-  const handleAddTask = (newTask) => {
-    setTasks((prev) => [newTask, ...prev]);
-  };
-
-  // Handler for updating a Dev Task status
-  const handleUpdateTaskStatus = (taskId, newStatus) => {
-    setTasks((prev) =>
-      prev.map((t) => (t.id === taskId ? { ...t, status: newStatus } : t))
-    );
-  };
-
-  // Handler for adding a Client Connection
-  const handleAddConnection = (newConn) => {
-    setConnections((prev) => [newConn, ...prev]);
-    // Increment connection counter for current engineer
-    setEngineersList((prev) =>
-      prev.map((eng) =>
-        eng.id === selectedEngineer.id ? { ...eng, todayConnections: (eng.todayConnections || 0) + 1 } : eng
-      )
-    );
-    setSelectedEngineer((prev) => ({ ...prev, todayConnections: (prev.todayConnections || 0) + 1 }));
-  };
-
-  // Handler for adding a new Sourced Lead
-  const handleAddLead = (newLead) => {
-    setLeads((prev) => [newLead, ...prev]);
-    setEngineersList((prev) =>
-      prev.map((eng) =>
-        eng.id === selectedEngineer.id ? { ...eng, todayLeads: (eng.todayLeads || 0) + 1 } : eng
-      )
-    );
-    setSelectedEngineer((prev) => ({ ...prev, todayLeads: (prev.todayLeads || 0) + 1 }));
-  };
-
   // Handler for new EOD report submission
   const handleAddReport = (newReport) => {
     setEodReports((prev) => [newReport, ...prev]);
@@ -147,19 +109,20 @@ export default function GrowthEngineerPortal({
             ...eng,
             todayCommits: (eng.todayCommits || 0) + 1,
             todayLeads: (eng.todayLeads || 0) + (newReport.leadsSourced || 0),
-            todayOutreach: (eng.todayOutreach || 0) + (newReport.outreachSent || 0)
+            todayConnections: (eng.todayConnections || 0) + (newReport.clientsConnected || newReport.outreachSent || 0)
           };
         }
         return eng;
       })
     );
 
+    // Also update selectedEngineer in local view
     if (selectedEngineer.id === newReport.engineerId) {
       setSelectedEngineer((prev) => ({
         ...prev,
         todayCommits: (prev.todayCommits || 0) + 1,
         todayLeads: (prev.todayLeads || 0) + (newReport.leadsSourced || 0),
-        todayOutreach: (prev.todayOutreach || 0) + (newReport.outreachSent || 0)
+        todayConnections: (prev.todayConnections || 0) + (newReport.clientsConnected || newReport.outreachSent || 0)
       }));
     }
   };
@@ -180,9 +143,11 @@ export default function GrowthEngineerPortal({
       `${city.split(',')[0]} Medical Center`,
       `${city.split(',')[0]} Diagnostic Lab`,
       `${city.split(',')[0]} Health Partners`,
-      `${city.split(',')[0]} Dental Care`,
-      `${city.split(',')[0]} Specialty Clinic`
+      `${city.split(',')[0]} Freight & Supply Chain`,
+      `${city.split(',')[0]} Retail SaaS Group`
     ];
+
+    const channels = ['LinkedIn', 'Cold Email', 'Upwork'];
 
     for (let i = 0; i < count; i++) {
       const comp = companies[i % companies.length] + ` (#${i + 1})`;
@@ -192,27 +157,25 @@ export default function GrowthEngineerPortal({
         company: comp,
         city: city,
         industry: industry,
+        channel: channels[i % channels.length],
         targetService: 'Custom Web & Mobile App',
-        value: `$${(3000 + (i % 4) * 800).toLocaleString()}`,
+        value: `$${(3200 + (i % 4) * 800).toLocaleString()}`,
         status: 'Sourced',
         assignedTo: engineerName,
         assignedEmail:
           engineersList.find((e) => e.id === engineerId)?.email || 'rajputaashu204@gmail.com',
         createdAt: new Date().toISOString().slice(0, 10),
-        notes: `Territory dispatch: ${industry} in ${city}.`
+        notes: `Territory dispatch: ${industry} in ${city}. No telecalling.`
       });
     }
 
     setLeads((prev) => [...generatedLeads, ...prev]);
   };
 
-  // Effective engineer to display
-  const effectiveEngineer = isTL ? selectedEngineer : findMatchingEngineer();
-
   return (
     <div className="min-h-screen bg-[#F8F9FA] text-slate-800 font-sans pb-16">
       {/* ============================================================ */}
-      {/* Top Application Bar (Corporate Infosys/AWS Light Theme) */}
+      {/* Top Application Bar (Infosys/AWS Light Standard) */}
       {/* ============================================================ */}
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 sm:px-8 py-3.5 shadow-2xs">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
@@ -232,16 +195,16 @@ export default function GrowthEngineerPortal({
                   </span>
                 </div>
                 <div className="text-[11px] text-[#475569] font-medium">
-                  Full Stack Growth Engineer Portal (50% Dev + 50% Lead Generation)
+                  Full Stack Growth Engineer Portal (50% Dev + 50% B2B Growth)
                 </div>
               </div>
             </div>
 
-            {/* Back button visible ONLY to Anurag / Admin */}
+            {/* Back to Main Hub ONLY for Anurag/Admin */}
             {isTL && onNavigateHome && (
               <button
                 onClick={onNavigateHome}
-                title="Switch back to Classic HRMS & Attendance"
+                title="Switch back to Classic HRMS / Multi-Portal Hub"
                 className="md:hidden text-xs font-semibold px-2.5 py-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100"
               >
                 <i className="fa-solid fa-arrow-left mr-1"></i> Hub
@@ -249,24 +212,21 @@ export default function GrowthEngineerPortal({
             )}
           </div>
 
-          {/* Active Profile & Role Badges */}
+          {/* Active Profile & Controls */}
           <div className="flex flex-wrap items-center gap-3 w-full md:w-auto justify-end">
-            {/* If Anurag (TL): Show team engineer selector so TL can review Ashvini, Shraddha, Dnyaneshwari, Shital */}
+            {/* If TL (Anurag): Show profile switcher to inspect all engineers */}
             {isTL ? (
-              <div className="flex items-center gap-1.5 bg-slate-100/90 p-1 rounded-xl border border-slate-200 text-xs">
-                <span className="text-[10px] font-bold text-slate-500 uppercase px-2 flex items-center gap-1">
-                  <i className="fa-solid fa-crown text-amber-500"></i>
-                  TL Inspect:
-                </span>
+              <div className="flex items-center gap-1.5 bg-slate-100/80 p-1 rounded-xl border border-slate-200 text-xs">
+                <span className="text-[10px] font-bold text-slate-500 uppercase px-2">Inspect:</span>
                 {engineersList.map((eng) => {
-                  const isSelected = effectiveEngineer.id === eng.id;
+                  const isSelected = selectedEngineer.id === eng.id;
                   const shortName = eng.name.split(' ')[0];
                   return (
                     <button
                       key={eng.id}
                       onClick={() => {
                         setSelectedEngineer(eng);
-                        if (showToast) showToast(`Inspecting Growth Engineer: ${eng.name}`, 'info');
+                        if (showToast) showToast(`Inspecting ${eng.name}`, 'info');
                       }}
                       className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
                         isSelected
@@ -280,36 +240,58 @@ export default function GrowthEngineerPortal({
                 })}
               </div>
             ) : (
-              /* If Growth Engineer (Ashvini, Shraddha, Dnyaneshwari, Shital): Standard profile badge (NO switching, NO extra privileges) */
-              <div className="flex items-center gap-2 bg-slate-100 px-3.5 py-1.5 rounded-xl border border-slate-200/80 text-xs">
+              /* Regular Engineer View (Ashvini, Shraddha, Dnyaneshwari, Shital): Strict Lock to Own Identity */
+              <div className="flex items-center gap-2 bg-slate-50 px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-semibold text-slate-700">
                 <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-                <span className="font-bold text-slate-800">{effectiveEngineer.name}</span>
-                <span className="text-slate-400">·</span>
-                <span className="text-[11px] font-semibold text-cyan-800 font-mono">{effectiveEngineer.id}</span>
-                <span className="text-[10px] font-bold uppercase bg-slate-200 text-slate-700 px-1.5 py-0.5 rounded">
-                  Growth Engineer
-                </span>
+                <span>Growth Engineer:</span>
+                <strong className="text-slate-900">{selectedEngineer.name}</strong>
+                <span className="font-mono text-slate-400 text-[11px]">({selectedEngineer.id})</span>
               </div>
             )}
 
-            {/* TL Badge or Return Button (ONLY for Anurag/Admin) */}
+            {/* Role Switcher: ONLY for TL Anurag / Admin */}
             {isTL && (
-              <>
-                <div className="flex items-center gap-1.5 bg-[#0a192f] text-white px-3 py-1.5 rounded-xl text-xs font-bold border border-slate-700 shadow-2xs">
-                  <i className="fa-solid fa-user-shield text-[#00A3C4]"></i>
-                  <span>TL: Anurag Nand</span>
-                </div>
+              <div className="flex items-center gap-1 bg-slate-900 p-1 rounded-xl text-xs text-white">
+                <button
+                  onClick={() => {
+                    setUserRole('engineer');
+                    if (activeSubTab === 'admin') setActiveSubTab('dashboard');
+                  }}
+                  className={`px-3 py-1.5 rounded-lg font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                    userRole === 'engineer'
+                      ? 'bg-[#00A3C4] text-white shadow-xs'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <i className="fa-solid fa-laptop-code text-[11px]"></i>
+                  <span>Engineer View</span>
+                </button>
+                <button
+                  onClick={() => {
+                    setUserRole('admin');
+                    setActiveSubTab('admin');
+                  }}
+                  className={`px-3 py-1.5 rounded-lg font-bold transition cursor-pointer flex items-center gap-1.5 ${
+                    userRole === 'admin'
+                      ? 'bg-[#00A3C4] text-white shadow-xs'
+                      : 'text-slate-300 hover:text-white'
+                  }`}
+                >
+                  <i className="fa-solid fa-crown text-[11px] text-amber-300"></i>
+                  <span>TL Command Desk</span>
+                </button>
+              </div>
+            )}
 
-                {onNavigateHome && (
-                  <button
-                    onClick={onNavigateHome}
-                    className="hidden md:flex items-center gap-2 text-xs font-bold px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900 shadow-2xs transition cursor-pointer"
-                  >
-                    <i className="fa-solid fa-arrow-left text-[11px]"></i>
-                    <span>Classic Portal Hub</span>
-                  </button>
-                )}
-              </>
+            {/* Return to Classic HRMS Button: ONLY for Anurag/Admin */}
+            {isTL && onNavigateHome && (
+              <button
+                onClick={onNavigateHome}
+                className="hidden md:flex items-center gap-2 text-xs font-bold px-3.5 py-2 rounded-xl bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 hover:text-slate-900 shadow-2xs transition cursor-pointer"
+              >
+                <i className="fa-solid fa-arrow-left text-[11px]"></i>
+                <span>Main Portal Hub</span>
+              </button>
             )}
           </div>
         </div>
@@ -322,167 +304,243 @@ export default function GrowthEngineerPortal({
               onClick={() => setActiveSubTab('dashboard')}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
                 activeSubTab === 'dashboard'
-                  ? 'bg-slate-900 text-white shadow-xs'
+                  ? 'bg-slate-900 text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
-              <i className={`fa-solid fa-gauge-high ${activeSubTab === 'dashboard' ? 'text-[#00A3C4]' : 'text-slate-400'}`}></i>
+              <i
+                className={`fa-solid fa-gauge-high ${
+                  activeSubTab === 'dashboard' ? 'text-[#00A3C4]' : 'text-slate-400'
+                }`}
+              ></i>
               <span>Dashboard</span>
             </button>
 
-            {/* Tab 2: Software Dev Hub */}
-            <button
-              onClick={() => setActiveSubTab('devHub')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                activeSubTab === 'devHub'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-              }`}
-            >
-              <i className={`fa-solid fa-laptop-code ${activeSubTab === 'devHub' ? 'text-[#00A3C4]' : 'text-slate-400'}`}></i>
-              <span>Software Dev Hub</span>
-            </button>
-
-            {/* Tab 3: Client Connections & Leads (Partial BDA / Growth Outreach) */}
-            <button
-              onClick={() => setActiveSubTab('connections')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                activeSubTab === 'connections'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-              }`}
-            >
-              <i className={`fa-solid fa-handshake ${activeSubTab === 'connections' ? 'text-[#00A3C4]' : 'text-slate-400'}`}></i>
-              <span>Client Connections & Leads</span>
-            </button>
-
-            {/* Tab 4: B2B Deal Pipeline (Kanban) */}
-            <button
-              onClick={() => setActiveSubTab('kanban')}
-              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                activeSubTab === 'kanban'
-                  ? 'bg-slate-900 text-white shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-              }`}
-            >
-              <i className={`fa-solid fa-network-wired ${activeSubTab === 'kanban' ? 'text-[#00A3C4]' : 'text-slate-400'}`}></i>
-              <span>B2B Deal Pipeline</span>
-            </button>
-
-            {/* Tab 5: 50/50 Daily Work Tracker */}
+            {/* Tab 2: 50/50 Daily Work Tracker */}
             <button
               onClick={() => setActiveSubTab('tracker')}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
                 activeSubTab === 'tracker'
-                  ? 'bg-slate-900 text-white shadow-xs'
+                  ? 'bg-slate-900 text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
-              <i className={`fa-solid fa-clipboard-check ${activeSubTab === 'tracker' ? 'text-[#00A3C4]' : 'text-slate-400'}`}></i>
-              <span>50/50 EOD Tracker</span>
+              <i
+                className={`fa-solid fa-code-commit ${
+                  activeSubTab === 'tracker' ? 'text-[#00A3C4]' : 'text-slate-400'
+                }`}
+              ></i>
+              <span>50/50 Work Tracker</span>
             </button>
 
-            {/* Tab 6: Targets & Rules */}
+            {/* Tab 3: Software Dev & Sprint Tasks (Integrated Dev Workspace) */}
             <button
-              onClick={() => setActiveSubTab('targets')}
+              onClick={() => setActiveSubTab('software')}
               className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
-                activeSubTab === 'targets'
-                  ? 'bg-slate-900 text-white shadow-xs'
+                activeSubTab === 'software'
+                  ? 'bg-slate-900 text-white shadow-sm'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
               }`}
             >
-              <i className={`fa-solid fa-crosshairs ${activeSubTab === 'targets' ? 'text-[#00A3C4]' : 'text-slate-400'}`}></i>
-              <span>Targets & Governance</span>
+              <i
+                className={`fa-solid fa-laptop-code ${
+                  activeSubTab === 'software' ? 'text-[#00A3C4]' : 'text-slate-400'
+                }`}
+              ></i>
+              <span>Dev Workspace & Tasks</span>
             </button>
 
-            {/* Tab 7: TL Command Desk (ONLY visible to Anurag / Admin) */}
-            {isTL && (
+            {/* Tab 4: B2B Lead Pipeline (Kanban) */}
+            <button
+              onClick={() => setActiveSubTab('kanban')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                activeSubTab === 'kanban'
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <i
+                className={`fa-solid fa-network-wired ${
+                  activeSubTab === 'kanban' ? 'text-[#00A3C4]' : 'text-slate-400'
+                }`}
+              ></i>
+              <span>B2B Deal Pipeline</span>
+            </button>
+
+            {/* Tab 5: Face Attendance & Punch (Strict 9:00 AM) */}
+            <button
+              onClick={() => setActiveSubTab('attendance')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                activeSubTab === 'attendance'
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <i
+                className={`fa-solid fa-camera ${
+                  activeSubTab === 'attendance' ? 'text-[#00A3C4]' : 'text-slate-400'
+                }`}
+              ></i>
+              <span>Face Attendance & Punch</span>
+            </button>
+
+            {/* Tab 6: Targets & PIP Matrix */}
+            <button
+              onClick={() => setActiveSubTab('performance')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                activeSubTab === 'performance'
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <i
+                className={`fa-solid fa-bullseye ${
+                  activeSubTab === 'performance' ? 'text-[#00A3C4]' : 'text-slate-400'
+                }`}
+              ></i>
+              <span>Targets & PIP Matrix</span>
+            </button>
+
+            {/* Tab 7: Shift Schedule & Rules */}
+            <button
+              onClick={() => setActiveSubTab('rules')}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
+                activeSubTab === 'rules'
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <i
+                className={`fa-solid fa-calendar-check ${
+                  activeSubTab === 'rules' ? 'text-[#00A3C4]' : 'text-slate-400'
+                }`}
+              ></i>
+              <span>Shift Rules</span>
+            </button>
+
+            {/* Tab 8: TL Manager Command (Visible ONLY to Anurag/Admin) */}
+            {isTL && userRole === 'admin' && (
               <button
                 onClick={() => setActiveSubTab('admin')}
                 className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-2 cursor-pointer ${
                   activeSubTab === 'admin'
-                    ? 'bg-[#00A3C4] text-white shadow-xs'
-                    : 'text-cyan-800 bg-cyan-50/70 hover:bg-cyan-100/80 border border-cyan-200'
+                    ? 'bg-purple-900 text-white shadow-sm'
+                    : 'text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200'
                 }`}
               >
-                <i className="fa-solid fa-crown text-amber-500"></i>
-                <span>TL Command Desk</span>
+                <i className="fa-solid fa-crown text-amber-300"></i>
+                <span>TL Manager Command</span>
               </button>
             )}
           </nav>
+
+          <div className="hidden sm:flex items-center gap-2 text-xs font-semibold text-slate-500">
+            <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span>EOD Lock: 05:00 PM Sharp</span>
+          </div>
         </div>
       </header>
 
       {/* ============================================================ */}
-      {/* Main Body Content Pane */}
+      {/* Main Content Area */}
       {/* ============================================================ */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-8 mt-8">
-        {/* Tab 1: Dashboard View */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-8 mt-8 space-y-8">
+        {/* View 1: Dashboard */}
         {activeSubTab === 'dashboard' && (
           <GrowthDashboard
-            currentEngineer={effectiveEngineer}
+            currentEngineer={selectedEngineer}
             onNavigateTab={setActiveSubTab}
             eodReports={eodReports}
             leads={leads}
           />
         )}
 
-        {/* Tab 2: Software Dev Hub */}
-        {activeSubTab === 'devHub' && (
-          <SoftwareDevHub
-            currentEngineer={effectiveEngineer}
-            tasks={tasks}
-            onAddTask={handleAddTask}
-            onUpdateTaskStatus={handleUpdateTaskStatus}
-            showToast={showToast}
-          />
-        )}
-
-        {/* Tab 3: Client Connections & Leads (Partial BDA without calling) */}
-        {activeSubTab === 'connections' && (
-          <ClientConnectionsAndLeads
-            currentEngineer={effectiveEngineer}
-            connections={connections}
-            leads={leads}
-            onAddConnection={handleAddConnection}
-            onAddLead={handleAddLead}
-            showToast={showToast}
-          />
-        )}
-
-        {/* Tab 4: B2B Deal Pipeline (Kanban Board) */}
-        {activeSubTab === 'kanban' && (
-          <LeadPipelineKanban
-            currentEngineer={effectiveEngineer}
-            leads={leads}
-            setLeads={setLeads}
-            showToast={showToast}
-          />
-        )}
-
-        {/* Tab 5: 50/50 Daily Work Tracker */}
+        {/* View 2: Daily 50/50 Tracker */}
         {activeSubTab === 'tracker' && (
           <DailyWorkTracker
-            currentEngineer={effectiveEngineer}
+            currentEngineer={selectedEngineer}
             eodReports={eodReports}
             onAddReport={handleAddReport}
+            isGrowthTL={isTL}
             showToast={showToast}
           />
         )}
 
-        {/* Tab 6: Targets & Governance */}
-        {activeSubTab === 'targets' && (
-          <TargetPerformanceView
-            currentEngineer={effectiveEngineer}
+        {/* View 3: Software Dev & Sprint Tasks */}
+        {activeSubTab === 'software' && (
+          <GrowthSoftwareDevView
+            currentEngineer={selectedEngineer}
+            currentUser={currentUser}
+            showToast={showToast}
           />
         )}
 
-        {/* Tab 7: TL Command Desk (ONLY for Anurag / Admin) */}
-        {isTL && activeSubTab === 'admin' && (
+        {/* View 4: B2B Lead Pipeline (Kanban) */}
+        {activeSubTab === 'kanban' && (
+          <LeadPipelineKanban
+            leads={leads}
+            onUpdateLeads={setLeads}
+            currentEngineer={selectedEngineer}
+            isGrowthTL={isTL}
+            showToast={showToast}
+          />
+        )}
+
+        {/* View 5: Face Attendance & Punch (Official Employee Attendance Panel) */}
+        {activeSubTab === 'attendance' && (
+          <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-4 sm:p-6 animate-fadeIn">
+            <div className="mb-4 pb-3 border-b border-slate-100 flex items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <span className="text-xs font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200">
+                    Shift Punch: 09:00 AM Strict
+                  </span>
+                  <span className="text-xs text-slate-400">·</span>
+                  <span className="text-xs font-bold text-slate-500">
+                    {selectedEngineer.name} ({selectedEngineer.id})
+                  </span>
+                </div>
+                <h2 className="text-xl font-black text-slate-900 tracking-tight">
+                  Biometric Face Attendance & Punch Terminal
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Camera face verification and GPS geofence punch-in. All attendance records are saved directly to the database.
+                </p>
+              </div>
+            </div>
+
+            <EmployeePanel
+              currentUser={currentUser || {
+                empId: selectedEngineer.id,
+                name: selectedEngineer.name,
+                email: selectedEngineer.email,
+                role: 'developer',
+                department: 'Development',
+                shift: 'shift_1'
+              }}
+              setCurrentUser={setCurrentUser}
+              showToast={showToast}
+            />
+          </div>
+        )}
+
+        {/* View 6: Targets & PIP Matrix */}
+        {activeSubTab === 'performance' && (
+          <TargetPerformanceView currentEngineer={selectedEngineer} />
+        )}
+
+        {/* View 7: Shift Schedule & Corporate Rules */}
+        {activeSubTab === 'rules' && (
+          <div className="max-w-2xl mx-auto">
+            <ScheduleAndRulesPanel />
+          </div>
+        )}
+
+        {/* View 8: Manager Command Desk (ONLY for Anurag/Admin) */}
+        {isTL && userRole === 'admin' && activeSubTab === 'admin' && (
           <GrowthAdminManagerView
             engineers={engineersList}
             eodReports={eodReports}
-            leads={leads}
             onApproveReport={handleApproveReport}
             onDistributeLeads={handleDistributeLeads}
             showToast={showToast}

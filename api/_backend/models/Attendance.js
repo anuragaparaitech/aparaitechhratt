@@ -97,7 +97,7 @@ const AttendanceSchema = new mongoose.Schema({
   // Shift and Geofence Verification Fields
   shift: {
     type: String,
-    enum: ['shift_1', 'shift_2', 'shift_3'],
+    enum: ['shift_1', 'shift_2', 'shift_3', 'shift_growth'],
     default: 'shift_1'
   },
   latitude: {

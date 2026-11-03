@@ -60,16 +60,16 @@ export default function GrowthAdminManagerView({
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="text-xs font-bold uppercase tracking-wider text-purple-700 bg-purple-50 px-2.5 py-0.5 rounded-full border border-purple-200">
-              Executive Governance
+              👑 Team Lead Command Desk
             </span>
             <span className="text-xs text-slate-400">·</span>
-            <span className="text-xs font-semibold text-slate-500">Manager & Director Command Center</span>
+            <span className="text-xs font-bold text-slate-800">TL: Anurag Nand</span>
           </div>
           <h1 className="text-2xl font-black text-slate-900 tracking-tight">
-            Growth Engineering Team Management
+            Growth Engineering Team Management (TL Oversight)
           </h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Oversee weekly code commits, B2B deal volume, approve daily EOD reports, and assign market territories.
+            Oversee weekly code commits, B2B deal volume for Ashvini, Shraddha, Dnyaneshwari, and Shital, approve daily 50/50 reports, and distribute US market territories.
           </p>
         </div>
 
