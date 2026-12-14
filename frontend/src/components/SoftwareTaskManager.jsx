@@ -54,31 +54,15 @@ function SoftwareTaskManager({ currentUser, showToast }) {
   const [newHours, setNewHours] = useState('4')
   const [submitting, setSubmitting] = useState(false)
 
-  // Only Anurag and Super Admin are authorized to assign tasks to developers.
-  // Ashvini Rajput, Vivek Jagtap, and Mahesh Kadam are strictly developers/employees and cannot assign tasks.
+  // Only Leadership (Admin, Manager, HR, Anurag) can assign sprint tasks.
   const userEmail = currentUser?.email?.toLowerCase().trim() || ''
   const userEmpId = String(currentUser?.empId || '').trim().toUpperCase()
-  const userName = (currentUser?.name || '').toLowerCase()
 
-  const isAshvini = Boolean(
-    userEmail === 'rajputaashu204@gmail.com' ||
-    userEmpId === '7096' ||
-    userEmpId === 'AP7096' ||
-    userName.includes('ashvini')
-  )
-
-  const isBlocked = (
-    isAshvini ||
-    userEmail === 'letsmailvivek100@gmail.com' ||
-    userEmpId === '7044' ||
-    userEmpId === 'AP7044' ||
-    userEmail === 'kadammahesh803@gmail.com' ||
-    ((userEmpId === '7056' || userEmpId === 'AP7056') && userEmail !== 'anunand2004@gmail.com')
-  )
-
-  const isAnuragOrAdmin = !isBlocked && !isAshvini && Boolean(
+  const isAnuragOrAdmin = Boolean(
     currentUser && (
       currentUser.role === 'admin' ||
+      currentUser.role === 'manager' ||
+      currentUser.role === 'hr' ||
       userEmail === 'anunand2004@gmail.com' ||
       userEmail === 'anurag.aparaitech@gmail.com' ||
       userEmpId === '7017' ||
@@ -160,8 +144,8 @@ function SoftwareTaskManager({ currentUser, showToast }) {
 
   const handleCreateTask = async (e) => {
     e.preventDefault()
-    if (isAshvini || !isAnuragOrAdmin) {
-      showToast('⛔ Only Anurag and Administrators are authorized to assign tasks to developers', '#ef4444')
+    if (!isAnuragOrAdmin) {
+      showToast('⛔ Only Leadership and Administrators are authorized to assign sprint tasks', '#ef4444')
       return
     }
     if (!newTitle.trim() || !newAssignee) {
@@ -1099,31 +1083,23 @@ function SoftwareTaskManager({ currentUser, showToast }) {
                     required
                     style={{ width: '100%', padding: '9px 12px', borderRadius: '10px', border: '1.5px solid #cbd5e1', fontSize: '0.85rem', outline: 'none' }}
                   >
-                    <option value="">Select Developer...</option>
-                    {employees.filter(e => 
-                      e.department === 'Development' || 
-                      e.department === 'Software Development' || 
-                      e.department === 'Management' || 
-                      e.role === 'developer' ||
-                      e.designation?.toLowerCase().includes('software') ||
-                      e.email?.toLowerCase() === 'rajputaashu204@gmail.com' ||
-                      e.empId === 'AP7096' ||
-                      e.empId === '7096'
+                    <option value="">Select Team Member...</option>
+                    {employees.filter(e =>
+                      e.role !== 'admin' && (
+                        (e.department || '').toLowerCase().includes('development') ||
+                        (e.department || '').toLowerCase().includes('software') ||
+                        (e.department || '').toLowerCase().includes('bda') ||
+                        e.department === 'Management' ||
+                        e.role === 'developer' ||
+                        e.role === 'employee'
+                      )
                     ).map(e => (
                       <option key={e._id || e.email} value={e.email}>
-                        {e.name} ({e.designation || 'Software Dev'})
+                        {e.name} ({e.designation || e.department || 'BDA + Development'})
                       </option>
                     ))}
-                    {/* Fallback list if employees not yet loaded */}
                     {employees.length === 0 && (
-                      <>
-                        <option value="anunand2004@gmail.com">Anurag Nand (Technical Lead)</option>
-                        <option value="rutikyadav2004@gmail.com">Rutik Yadav (Full Stack)</option>
-                        <option value="pavanmali0281@gmail.com">Pavan Mali (Frontend)</option>
-                        <option value="letsmailvivek100@gmail.com">Vivek Jagtap (Backend)</option>
-                        <option value="kadammahesh803@gmail.com">Mahesh Kadam (DevOps)</option>
-                        <option value="rajputaashu204@gmail.com">Ashvini Rajput (Developer)</option>
-                      </>
+                      <option value="anunand2004@gmail.com">Anurag Nand (Technical Lead)</option>
                     )}
                   </select>
                 </div>

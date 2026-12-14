@@ -48,15 +48,16 @@ function SoftwarePerformanceView({ currentUser, showToast }) {
   const completionRate = totalMyTasks > 0 ? (myCompleted / totalMyTasks) : 0.95
   const ratingScore = Math.min(5.0, (4.0 + (completionRate * 1.0))).toFixed(1)
 
-  // Team Leaderboard (Developers only)
-  const devEmployees = employees.filter(e => 
-    e.department === 'Development' || 
-    e.department === 'Software Development' || 
-    e.designation?.toLowerCase().includes('software') || 
-    e.department === 'Management' ||
-    e.email?.toLowerCase() === 'rajputaashu204@gmail.com' ||
-    e.empId === 'AP7096' ||
-    e.empId === '7096'
+  // Team Leaderboard (BDA + Development & Engineering staff)
+  const devEmployees = employees.filter(e =>
+    e.role !== 'admin' && (
+      (e.department || '').toLowerCase().includes('development') ||
+      (e.department || '').toLowerCase().includes('software') ||
+      (e.designation || '').toLowerCase().includes('software') ||
+      (e.designation || '').toLowerCase().includes('development') ||
+      e.department === 'Management' ||
+      e.role === 'developer'
+    )
   )
   const devLeaderboard = devEmployees.map(dev => {
     const devTasks = tasks.filter(t => t.assignedToEmail === dev.email.toLowerCase())

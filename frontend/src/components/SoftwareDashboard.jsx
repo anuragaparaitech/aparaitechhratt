@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react'
 import { taskAPI, projectAPI, reportsAPI, attendanceAPI } from '../services/api'
 import { useAutoRefresh, SYNC_EVENTS } from '../utils/realtimeSync'
 import SoftwareDailyReportModal from './SoftwareDailyReportModal'
-import MarkAttendanceModal from './MarkAttendanceModal'
 
 function SoftwareDashboard({ currentUser, onNavigate, showToast, onOpenProfile, onOpenPin }) {
   const [tasks, setTasks] = useState([])
@@ -10,10 +9,9 @@ function SoftwareDashboard({ currentUser, onNavigate, showToast, onOpenProfile, 
   const [todayReportSubmitted, setTodayReportSubmitted] = useState(false)
   const [todayAttendance, setTodayAttendance] = useState(null)
   const [isReportModalOpen, setIsReportModalOpen] = useState(false)
-  const [isAttendanceModalOpen, setIsAttendanceModalOpen] = useState(false)
   const [loading, setLoading] = useState(true)
 
-  const todayStr = new Date().toISOString().split('T')[0]
+  const todayStr = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
   const currentHour = new Date().getHours()
   const isAfter7PM = currentHour >= 19
 
@@ -42,14 +40,21 @@ function SoftwareDashboard({ currentUser, onNavigate, showToast, onOpenProfile, 
       const [tRes, pRes, rRes, aRes] = await Promise.allSettled([
         taskAPI.getMyTasks(),
         projectAPI.getAll(),
-        reportsAPI.getTodayStatus(todayStr, currentUser.email),
-        attendanceAPI.getTodayStatus(currentUser.email, todayStr)
+        reportsAPI.getTodayStatus(todayStr, currentUser.email, 'all'),
+        attendanceAPI.getAll({ email: currentUser.email })
       ])
 
-      if (tRes.status === 'fulfilled' && tRes.value.success) setTasks(tRes.value.data || [])
-      if (pRes.status === 'fulfilled' && pRes.value.data) setProjects(pRes.value.data || [])
-      if (rRes.status === 'fulfilled' && rRes.value.hasSubmitted) setTodayReportSubmitted(true)
-      if (aRes.status === 'fulfilled' && aRes.value.data) setTodayAttendance(aRes.value.data)
+      if (tRes.status === 'fulfilled' && tRes.value?.success) setTasks(tRes.value.data || [])
+      if (pRes.status === 'fulfilled' && pRes.value?.data) setProjects(pRes.value.data || [])
+      if (rRes.status === 'fulfilled' && rRes.value?.hasSubmitted) setTodayReportSubmitted(true)
+      if (aRes.status === 'fulfilled') {
+        const list = aRes.value?.data || aRes.value?.records || (Array.isArray(aRes.value) ? aRes.value : [])
+        const todayRec = list.find(r => r.date === todayStr)
+        const liveSess = (aRes.value?.liveSessions || []).find(s => s.employeeEmail?.toLowerCase() === currentUser.email?.toLowerCase() && s.date === todayStr)
+        if (todayRec) setTodayAttendance(todayRec)
+        else if (liveSess) setTodayAttendance({ checkIn: liveSess.checkInTime, checkOut: '' })
+        else setTodayAttendance(null)
+      }
     } catch (err) {
       console.error('SoftwareDashboard load error:', err)
     } finally {
@@ -88,13 +93,13 @@ function SoftwareDashboard({ currentUser, onNavigate, showToast, onOpenProfile, 
         <div style={{ zIndex: 1, maxWidth: '650px' }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '4px 12px', background: 'rgba(56, 189, 248, 0.15)', borderRadius: '999px', fontSize: '0.75rem', fontWeight: '800', color: '#38bdf8', marginBottom: '10px' }}>
             <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#38bdf8', boxShadow: '0 0 8px #38bdf8' }} />
-            SOFTWARE TEAM WORK PORTAL • SHIFT 1 (07:00 AM - 11:00 AM)
+            MORNING SOFTWARE DEV (10:00 AM - 01:00 PM) • BDA + DEVELOPMENT
           </div>
           <h1 style={{ fontSize: '1.85rem', fontWeight: '900', margin: '0 0 6px 0', letterSpacing: '-0.02em' }}>
             Welcome back, {currentUser.name}! 💻
           </h1>
           <p style={{ margin: 0, fontSize: '0.9rem', color: '#bfdbfe', lineHeight: 1.5 }}>
-            {currentUser.designation || 'Software Engineer'} • {currentUser.department || 'Development'} • Status: {isCheckedIn ? (isCheckedOut ? 'Completed Shift' : 'Checked In (Active)') : 'Pending Check-In'}
+            {currentUser.designation || 'BDA + Development'} • Shift: 10:00 AM – 07:00 PM (Max Login 10:15 AM) • Status: {isCheckedIn ? (isCheckedOut ? 'Completed Shift' : 'Checked In (Active)') : 'Pending Check-In'}
           </p>
         </div>
 
@@ -146,7 +151,7 @@ function SoftwareDashboard({ currentUser, onNavigate, showToast, onOpenProfile, 
           )}
 
           <button
-            onClick={() => setIsAttendanceModalOpen(true)}
+            onClick={() => onNavigate('attendance')}
             style={{
               background: isCheckedIn ? (isCheckedOut ? '#475569' : '#e11d48') : 'linear-gradient(135deg, #10b981, #059669)',
               color: '#ffffff',
@@ -257,7 +262,7 @@ function SoftwareDashboard({ currentUser, onNavigate, showToast, onOpenProfile, 
         gap: '1rem'
       }}>
         <div
-          onClick={() => onNavigate('tasks')}
+          onClick={() => onNavigate('softwareTasks')}
           style={{
             background: '#ffffff',
             borderRadius: '18px',
@@ -291,7 +296,7 @@ function SoftwareDashboard({ currentUser, onNavigate, showToast, onOpenProfile, 
         </div>
 
         <div
-          onClick={() => onNavigate('projects')}
+          onClick={() => onNavigate('softwareProjects')}
           style={{
             background: '#ffffff',
             borderRadius: '18px',
@@ -323,7 +328,7 @@ function SoftwareDashboard({ currentUser, onNavigate, showToast, onOpenProfile, 
         </div>
 
         <div
-          onClick={() => onNavigate('codeRepo')}
+          onClick={() => onNavigate('softwareRepos')}
           style={{
             background: '#ffffff',
             borderRadius: '18px',
@@ -355,7 +360,7 @@ function SoftwareDashboard({ currentUser, onNavigate, showToast, onOpenProfile, 
         </div>
 
         <div
-          onClick={() => onNavigate('performance')}
+          onClick={() => onNavigate('softwarePerformance')}
           style={{
             background: '#ffffff',
             borderRadius: '18px',
@@ -406,7 +411,7 @@ function SoftwareDashboard({ currentUser, onNavigate, showToast, onOpenProfile, 
               My Active Sprint Tasks
             </h3>
             <button
-              onClick={() => onNavigate('tasks')}
+              onClick={() => onNavigate('softwareTasks')}
               style={{ background: 'none', border: 'none', color: '#2563eb', fontWeight: '700', fontSize: '0.8rem', cursor: 'pointer' }}
             >
               View Board →
@@ -417,7 +422,7 @@ function SoftwareDashboard({ currentUser, onNavigate, showToast, onOpenProfile, 
             {tasks.slice(0, 4).map(task => (
               <div
                 key={task._id}
-                onClick={() => onNavigate('tasks')}
+                onClick={() => onNavigate('softwareTasks')}
                 style={{
                   background: '#f8fafc',
                   border: '1px solid #e2e8f0',
@@ -476,7 +481,7 @@ function SoftwareDashboard({ currentUser, onNavigate, showToast, onOpenProfile, 
               Engineering Projects & Milestones
             </h3>
             <button
-              onClick={() => onNavigate('projects')}
+              onClick={() => onNavigate('softwareProjects')}
               style={{ background: 'none', border: 'none', color: '#059669', fontWeight: '700', fontSize: '0.8rem', cursor: 'pointer' }}
             >
               All Projects →
@@ -492,7 +497,7 @@ function SoftwareDashboard({ currentUser, onNavigate, showToast, onOpenProfile, 
               return (
                 <div
                   key={proj._id}
-                  onClick={() => onNavigate('projects')}
+                  onClick={() => onNavigate('softwareProjects')}
                   style={{
                     background: '#f8fafc',
                     border: '1px solid #e2e8f0',
@@ -517,18 +522,6 @@ function SoftwareDashboard({ currentUser, onNavigate, showToast, onOpenProfile, 
           </div>
         </div>
       </div>
-
-      {/* Attendance Punch Modal */}
-      <MarkAttendanceModal
-        isOpen={isAttendanceModalOpen}
-        onClose={() => {
-          setIsAttendanceModalOpen(false)
-          loadDashboardData()
-        }}
-        currentUser={currentUser}
-        showToast={showToast}
-        todayRecord={todayAttendance}
-      />
 
       {/* Daily Report Submission Modal */}
       <SoftwareDailyReportModal

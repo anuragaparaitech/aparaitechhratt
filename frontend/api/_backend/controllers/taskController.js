@@ -9,26 +9,11 @@ const canUserAssignTasks = (user) => {
   if (!user) return false
   const email = (user.email || '').toLowerCase().trim()
   const empId = String(user.empId || '').trim().toUpperCase()
-  const name = (user.name || '').toLowerCase()
 
-  // Explicitly block Ashvini Rajput, Vivek Jagtap, and Mahesh Kadam
-  if (
-    email === 'rajputaashu204@gmail.com' ||
-    empId === '7096' ||
-    empId === 'AP7096' ||
-    name.includes('ashvini') ||
-    email === 'letsmailvivek100@gmail.com' ||
-    empId === '7044' ||
-    empId === 'AP7044' ||
-    email === 'kadammahesh803@gmail.com' ||
-    ((empId === '7056' || empId === 'AP7056') && email !== 'anunand2004@gmail.com')
-  ) {
-    return false
-  }
-
-  // Only Anurag Nand and Super Admin are permitted
   return (
     user.role === 'admin' ||
+    user.role === 'manager' ||
+    user.role === 'hr' ||
     email === 'anunand2004@gmail.com' ||
     email === 'anurag.aparaitech@gmail.com' ||
     empId === '7017' ||

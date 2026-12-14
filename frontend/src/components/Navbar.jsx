@@ -47,22 +47,9 @@ function Navbar({
   
   const getRoleLabel = () => {
     if (isAdmin) return 'Super Admin'
-    if (currentUser.email?.toLowerCase() === 'anunand2004@gmail.com' || String(currentUser.empId) === '7017' || String(currentUser.empId) === 'AP7017') return 'Growth Team Lead & Admin'
-    const email = (currentUser.email || '').toLowerCase()
-    const id = String(currentUser.empId || '')
-    const name = (currentUser.name || '').toLowerCase()
-    if (email.includes('ashvini') || id === '7096' || id === 'AP7096' || name.includes('ashvini') ||
-        email.includes('shraddha') || id === '7092' || id === 'AP7092' || name.includes('shraddha') ||
-        email.includes('dnyaneshwari') || id === '7089' || id === 'AP7089' || name.includes('dnyaneshwari') ||
-        email.includes('shital') || id === '7094' || id === 'AP7094' || name.includes('shital')) {
-      return 'Growth Engineer (Dev & B2B)'
-    }
     if (currentUser.role === 'hr') return 'HR Manager'
-    if (isManager) return currentUser.role === 'hr' ? 'HR Manager' : 'Team Manager'
-    if (currentUser.department === 'Development' || currentUser.designation?.toLowerCase().includes('software')) {
-      return currentUser.designation || 'Software Engineer'
-    }
-    return `${currentUser.department || 'BDA'} Associate`
+    if (isManager) return 'Team Lead & Management'
+    return currentUser.designation || currentUser.department || 'BDA + Development'
   }
 
   const currentHour = new Date().getHours()
@@ -176,11 +163,11 @@ function Navbar({
           boxShadow: 'inset 0 1px 2px rgba(0,0,0,0.2)'
         }}>
           <button
-            onClick={() => onTogglePortal('growth')}
-            title="Switch to Full Stack Growth Engineer Portal (50/50 Dev & B2B)"
+            onClick={() => onTogglePortal('bda')}
+            title="Switch to BDA + Development Workspace (10 AM - 7 PM)"
             style={{
-              background: portalMode === 'growth' ? 'linear-gradient(135deg, #0a192f, #00A3C4)' : 'transparent',
-              color: portalMode === 'growth' ? '#ffffff' : '#94a3b8',
+              background: portalMode === 'bda' ? 'linear-gradient(135deg, #059669, #047857)' : 'transparent',
+              color: portalMode === 'bda' ? '#ffffff' : '#94a3b8',
               border: 'none',
               borderRadius: '9px',
               padding: '6px 12px',
@@ -191,15 +178,15 @@ function Navbar({
               alignItems: 'center',
               gap: '6px',
               transition: 'all 0.2s ease',
-              boxShadow: portalMode === 'growth' ? '0 2px 8px rgba(0,163,196,0.45)' : 'none'
+              boxShadow: portalMode === 'bda' ? '0 2px 8px rgba(5,150,105,0.45)' : 'none'
             }}
           >
-            <i className="fas fa-bolt" style={{ color: portalMode === 'growth' ? '#ffffff' : '#00A3C4' }}></i>
-            <span>Growth 50/50</span>
+            <i className="fas fa-layer-group"></i>
+            <span>BDA + Dev</span>
           </button>
           <button
             onClick={() => onTogglePortal('software')}
-            title="Switch to Software Development Portal"
+            title="Switch to Software Engineering Portal"
             style={{
               background: portalMode === 'software' ? 'linear-gradient(135deg, #2563eb, #1d4ed8)' : 'transparent',
               color: portalMode === 'software' ? '#ffffff' : '#94a3b8',
@@ -217,29 +204,7 @@ function Navbar({
             }}
           >
             <i className="fas fa-laptop-code"></i>
-            <span>Software Portal</span>
-          </button>
-          <button
-            onClick={() => onTogglePortal('bda')}
-            title="Switch to BDA Calling / Sales Portal"
-            style={{
-              background: portalMode === 'bda' ? 'linear-gradient(135deg, #059669, #047857)' : 'transparent',
-              color: portalMode === 'bda' ? '#ffffff' : '#94a3b8',
-              border: 'none',
-              borderRadius: '9px',
-              padding: '6px 12px',
-              fontSize: '0.78rem',
-              fontWeight: '700',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              transition: 'all 0.2s ease',
-              boxShadow: portalMode === 'bda' ? '0 2px 8px rgba(5,150,105,0.45)' : 'none'
-            }}
-          >
-            <i className="fas fa-headset"></i>
-            <span>BDA Portal</span>
+            <span>Software Dev</span>
           </button>
           {(currentUser?.role === 'admin' || currentUser?.role === 'hr' || currentUser?.email === 'anunand2004@gmail.com') && (
             <button
@@ -267,27 +232,22 @@ function Navbar({
           )}
         </div>
       ) : (
-        portalMode === 'growth' && (
-          <div style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            background: 'rgba(0, 163, 196, 0.12)',
-            border: '1px solid rgba(0, 163, 196, 0.35)',
-            borderRadius: '12px',
-            padding: '6px 14px',
-            color: '#38bdf8',
-            fontSize: '0.8rem',
-            fontWeight: '800',
-            letterSpacing: '0.02em'
-          }}>
-            <i className="fas fa-bolt" style={{ color: '#00A3C4' }}></i>
-            <span>Growth Engineer Portal</span>
-            <span style={{ fontSize: '0.7rem', background: '#00A3C4', color: '#0a192f', padding: '2px 6px', borderRadius: '6px', fontWeight: '900' }}>
-              50/50
-            </span>
-          </div>
-        )
+        <div style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '8px',
+          background: 'rgba(14, 165, 233, 0.14)',
+          border: '1px solid rgba(56, 189, 248, 0.35)',
+          borderRadius: '12px',
+          padding: '6px 14px',
+          color: '#7dd3fc',
+          fontSize: '0.78rem',
+          fontWeight: '800',
+          letterSpacing: '0.02em'
+        }}>
+          <i className="fas fa-clock" style={{ color: '#38bdf8' }}></i>
+          <span>BDA + Development • 10 AM - 7 PM (Cutoff 10:15 AM)</span>
+        </div>
       )}
 
       {/* Right User Actions */}

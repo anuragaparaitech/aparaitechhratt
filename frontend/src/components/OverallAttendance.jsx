@@ -134,7 +134,7 @@ function OverallAttendance({ employees, attendance, liveSessions, holidays, onRe
   const { start: dateRangeStart, end: dateRangeEnd } = getDateRange()
 
   // ── Virtual Attendance Grid Generator (Memoized to prevent render thrashing) ─
-  const employeesList = useMemo(() => employees.filter(e => e.role === 'employee'), [employees])
+  const employeesList = useMemo(() => employees.filter(e => e.role !== 'admin'), [employees])
   const dateList = useMemo(() => getDateRangeArray(dateRangeStart, dateRangeEnd), [dateRangeStart, dateRangeEnd])
   const todayStr = useMemo(() => getTodayStr(), [])
 

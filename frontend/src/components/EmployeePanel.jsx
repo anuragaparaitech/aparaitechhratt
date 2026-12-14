@@ -7,7 +7,6 @@ import ChangePinModal from './ChangePinModal'
 import FaceVerificationModal from './FaceVerificationModal'
 import EmployeeProfileModal from './EmployeeProfileModal'
 import DailyReportModal from './DailyReportModal'
-import SoftwareDailyReportModal from './SoftwareDailyReportModal'
 import ConversionDataFillModal from './ConversionDataFillModal'
 import { SHIFTS, GEOFENCE } from '../utils/shiftsAndGeo'
 
@@ -31,45 +30,22 @@ function EmployeePanel({ currentUser, setCurrentUser, showToast, onNavigate }) {
   const [profileTab, setProfileTab] = useState('details')
   const [enrolledFaceUrl, setEnrolledFaceUrl] = useState(null)
 
-  const isAshvini = currentUser?.email?.toLowerCase() === 'rajputaashu204@gmail.com' ||
-    String(currentUser?.empId) === 'AP7096' ||
-    String(currentUser?.empId) === '7096' ||
-    (currentUser?.name && currentUser.name.toLowerCase().includes('ashvini'))
+  const isDev = true
+  const isBda = true
+  const [dailyModalType, setDailyModalType] = useState('unified')
+  const [selectedShift] = useState('shift_1')
 
-  const isDev = currentUser?.department === 'Development' || 
-    currentUser?.department === 'Software Development' || 
-    (currentUser?.department || '').toLowerCase().includes('software') ||
-    currentUser?.role === 'developer' || 
-    currentUser?.shift === 'shift_1' ||
-    isAshvini
-
-  const isBda = (currentUser?.department === 'BDA' || (currentUser?.department || '').toLowerCase().includes('bda') || currentUser?.shift === 'shift_2' || currentUser?.shift === 'shift_3') || isAshvini
-
-  const [dailyModalType, setDailyModalType] = useState(() => (
-    isAshvini ? 'software' : ((currentUser?.department || '').toLowerCase().includes('software') || (currentUser?.department || '').toLowerCase().includes('development') || currentUser?.role === 'developer' ? 'software' : 'bda')
-  ))
-
-  const [selectedShift, setSelectedShift] = useState(() => {
-    if (isAshvini) {
-      const now = new Date()
-      const currentMin = now.getHours() * 60 + now.getMinutes()
-      return currentMin < (11 * 60) ? 'shift_1' : 'shift_2'
+  const getTodayStr = () => {
+    try {
+      return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' })
+    } catch {
+      return new Date().toISOString().split('T')[0]
     }
-    if (isBda) {
-      const now = new Date()
-      const currentMin = now.getHours() * 60 + now.getMinutes()
-      return currentMin >= (16 * 60 + 30) ? 'shift_3' : (currentUser?.shift === 'shift_3' ? 'shift_3' : 'shift_2')
-    }
-    return currentUser?.shift || (isDev ? 'shift_1' : 'shift_2')
-  })
+  }
 
-  const getTodayStr = () => new Date().toISOString().split('T')[0]
-  
   const todayStr = getTodayStr()
   const todayRecords = history.filter(r => r.date === todayStr)
-  const currentShiftRecord = isAshvini
-    ? (todayRecords.find(r => r.shift === selectedShift) || (selectedShift === 'shift_1' ? todayRecords.find(r => !r.shift) : null) || null)
-    : (todayRecords[0] || null)
+  const currentShiftRecord = todayRecords[0] || null
 
   const getCurrentTimeStr = () => {
     const n = new Date()
@@ -90,9 +66,10 @@ function EmployeePanel({ currentUser, setCurrentUser, showToast, onNavigate }) {
       const todayRec = records.find(r => r.date === today)
       setTodayRecord(todayRec || null)
 
-      // Find if there is an active session
+      // Find if there is an active session (case-insensitive email match)
       const sessions = Array.isArray(data) ? [] : (data.liveSessions || [])
-      const userSession = sessions.find(s => s.employeeEmail === currentUser.email)
+      const myLower = (currentUser.email || '').toLowerCase()
+      const userSession = sessions.find(s => (s.employeeEmail || '').toLowerCase() === myLower && (!s.date || s.date === today))
       setActiveSession(userSession || null)
     } catch (err) {
       console.error(err)
@@ -125,19 +102,15 @@ function EmployeePanel({ currentUser, setCurrentUser, showToast, onNavigate }) {
     setLoading(true)
     try {
       const time = getCurrentTimeStr()
-      const today = new Date().toISOString().split('T')[0]
+      const today = getTodayStr()
       const checkInRes = await attendanceAPI.checkIn(currentUser.email, time, coords, selectedShift)
       
       const [chH, chM] = time.split(':').map(Number)
       const curMins = (chH || 0) * 60 + (chM || 0)
-      const activeShift = selectedShift || (isAshvini ? 'shift_1' : (currentUser?.department === 'BDA' ? 'shift_2' : (currentUser?.shift || 'shift_1')))
-      const isLateSoftware = activeShift === 'shift_1' && curMins > (8 * 60)
-      const isLateBda = activeShift === 'shift_2' && curMins > (11 * 60 + 10)
-      const isLateEvening = activeShift === 'shift_3' && curMins > (17 * 60 + 10)
+      const isLateUnified = curMins > (10 * 60 + 15) // 10:15 AM cutoff
 
-      if (checkInRes?.isLateCheckIn || isLateSoftware || isLateBda || isLateEvening) {
-        const cutoffStr = activeShift === 'shift_1' ? '08:00 AM' : (activeShift === 'shift_3' ? '05:10 PM' : '11:10 AM')
-        showToast(`⚠️ Checked in at ${time} (After ${cutoffStr} cutoff — marked as Half Day)`, '#d97706')
+      if (checkInRes?.isLateCheckIn || isLateUnified) {
+        showToast(`⚠️ Checked in at ${time} (After 10:15 AM cutoff — marked as Half Day)`, '#d97706')
       } else {
         showToast(`✅ Checked in at ${time}`, '#22c55e')
       }
@@ -258,92 +231,8 @@ function EmployeePanel({ currentUser, setCurrentUser, showToast, onNavigate }) {
     ? Math.round(((fullDays * 1 + halfDays * 0.5 + quarterDays * 0.25) / totalDays) * 100) 
     : 0
 
-  const todayKolkataDate = (() => {
-    try {
-      const now = new Date()
-      const kolkataStr = now.toLocaleString('en-US', { timeZone: 'Asia/Kolkata' })
-      const kDate = new Date(kolkataStr)
-      const year = kDate.getFullYear()
-      const month = String(kDate.getMonth() + 1).padStart(2, '0')
-      const day = String(kDate.getDate()).padStart(2, '0')
-      return `${year}-${month}-${day}`
-    } catch {
-      return new Date().toISOString().split('T')[0]
-    }
-  })()
-  const isTwoReportsToday = todayKolkataDate === '2026-10-13'
-
   return (
     <div id="employeePanel" style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-
-      {/* ── Today Special: Mandatory 2-Slot Daily Report Notice Banner ── */}
-      {isTwoReportsToday && (
-        <div style={{
-          background: 'linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #4338ca 100%)',
-          borderRadius: '16px',
-          padding: '1.1rem 1.5rem',
-          color: '#ffffff',
-          boxShadow: '0 8px 24px -4px rgba(49, 46, 129, 0.4)',
-          border: '1px solid rgba(165, 180, 252, 0.3)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '1rem',
-          animation: 'pulse 3s infinite alternate'
-        }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '14px', maxWidth: '750px' }}>
-            <div style={{
-              width: '46px',
-              height: '46px',
-              borderRadius: '12px',
-              background: 'rgba(255, 255, 255, 0.15)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: '1.4rem',
-              flexShrink: 0
-            }}>
-              📢
-            </div>
-            <div>
-              <div style={{ fontSize: '0.98rem', fontWeight: 800, letterSpacing: '-0.01em', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <span>MANDATORY NOTICE: 2 Daily Reports Required (Today Only - 13 Oct 2026)</span>
-                <span style={{ fontSize: '0.7rem', padding: '2px 8px', borderRadius: '999px', background: '#ef4444', color: '#fff', fontWeight: 700 }}>
-                  URGENT
-                </span>
-              </div>
-              <p style={{ margin: '4px 0 0', fontSize: '0.84rem', color: '#c7d2fe', lineHeight: 1.45 }}>
-                All BDA team members must submit their daily report <strong>twice today</strong>:
-                <br />
-                🍱 <strong>Slot 1 (Pre-Lunch):</strong> Before going for lunch break &nbsp;|&nbsp;
-                🚪 <strong>Slot 2 (On Logout):</strong> Final report before checking out.
-              </p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setDailyModalOpen(true)}
-            style={{
-              padding: '10px 18px',
-              borderRadius: '10px',
-              background: 'linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)',
-              color: '#78350f',
-              fontWeight: 800,
-              fontSize: '0.85rem',
-              border: 'none',
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              boxShadow: '0 4px 12px rgba(245, 158, 11, 0.35)',
-              whiteSpace: 'nowrap'
-            }}
-          >
-            ✍️ Open Daily Report
-          </button>
-        </div>
-      )}
 
       {/* ── Executive Employee Header Banner ─────────────────────────── */}
       <div style={{
@@ -492,81 +381,29 @@ function EmployeePanel({ currentUser, setCurrentUser, showToast, onNavigate }) {
             Password
           </button>
 
-          {isAshvini ? (
-            <>
-              <button
-                onClick={() => {
-                  setDailyModalType('software')
-                  setDailyModalOpen(true)
-                }}
-                style={{
-                  background: 'linear-gradient(135deg, #0284c7, #0369a1)',
-                  border: 'none',
-                  borderRadius: '12px',
-                  padding: '9px 14px',
-                  fontSize: '0.8rem',
-                  fontWeight: '800',
-                  color: '#ffffff',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  boxShadow: '0 4px 14px rgba(2, 132, 199, 0.35)'
-                }}
-              >
-                <i className="fas fa-code"></i>
-                💻 Software Report
-              </button>
-
-              <button
-                onClick={() => {
-                  setDailyModalType('bda')
-                  setDailyModalOpen(true)
-                }}
-                style={{
-                  background: 'linear-gradient(135deg, #0d9488, #059669)',
-                  border: 'none',
-                  borderRadius: '12px',
-                  padding: '9px 14px',
-                  fontSize: '0.8rem',
-                  fontWeight: '800',
-                  color: '#ffffff',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '6px',
-                  boxShadow: '0 4px 14px rgba(13, 148, 136, 0.35)'
-                }}
-              >
-                <i className="fas fa-chart-line"></i>
-                📊 BDA Report
-              </button>
-            </>
-          ) : (
-            <button
-              onClick={() => {
-                setDailyModalType(isDev ? 'software' : 'bda')
-                setDailyModalOpen(true)
-              }}
-              style={{
-                background: 'linear-gradient(135deg, #0d9488, #059669)',
-                border: 'none',
-                borderRadius: '12px',
-                padding: '9px 14px',
-                fontSize: '0.8rem',
-                fontWeight: '800',
-                color: '#ffffff',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                boxShadow: '0 4px 14px rgba(13, 148, 136, 0.35)'
-              }}
-            >
-              <i className="fas fa-clipboard-list"></i>
-              Daily Report
-            </button>
-          )}
+          <button
+            onClick={() => {
+              setDailyModalType('unified')
+              setDailyModalOpen(true)
+            }}
+            style={{
+              background: 'linear-gradient(135deg, #0d9488, #059669)',
+              border: 'none',
+              borderRadius: '12px',
+              padding: '9px 14px',
+              fontSize: '0.8rem',
+              fontWeight: '800',
+              color: '#ffffff',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '6px',
+              boxShadow: '0 4px 14px rgba(13, 148, 136, 0.35)'
+            }}
+          >
+            <i className="fas fa-clipboard-list"></i>
+            Daily Report (10–7)
+          </button>
 
           {onNavigate && (
             <button
@@ -621,138 +458,40 @@ function EmployeePanel({ currentUser, setCurrentUser, showToast, onNavigate }) {
         <h3><i className="fas fa-calendar-day" style={{ marginRight: '8px' }}></i> Today's Attendance Summary</h3>
         
         {(() => {
-          const activeShiftKey = activeSession?.shift || selectedShift || (isDev ? 'shift_1' : 'shift_2')
-          const userShift = SHIFTS[activeShiftKey] || SHIFTS.shift_2
+          const activeShiftKey = activeSession?.shift || selectedShift || 'shift_1'
+          const userShift = SHIFTS[activeShiftKey] || SHIFTS.shift_1
           return (
             <>
-              {isAshvini && !activeSession && (
-                <div style={{
-                  background: '#f8fafc',
-                  border: '1.5px solid #cbd5e1',
-                  borderRadius: '14px',
-                  padding: '12px 16px',
-                  marginBottom: '1rem'
-                }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#0f172a' }}>
-                      ⚡ Select Active Shift (Dual Shift Profile)
-                    </span>
-                    <span style={{ fontSize: '0.72rem', color: '#0369a1', fontWeight: '700' }}>
-                      Assigned: Software (07:00 AM – 11:00 AM) &amp; BDA (11:00 AM – 05:00 PM)
-                    </span>
+              <div style={{
+                background: 'linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%)',
+                border: '1.5px solid #bfdbfe',
+                borderRadius: '14px',
+                padding: '12px 16px',
+                marginBottom: '1rem'
+              }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '6px' }}>
+                  <span style={{ fontSize: '0.86rem', fontWeight: '800', color: '#0f172a' }}>
+                    🚀 BDA + Development Shift Schedule (10:00 AM – 07:00 PM)
+                  </span>
+                  <span style={{ fontSize: '0.74rem', color: '#dc2626', fontWeight: '800', background: '#fef2f2', padding: '2px 10px', borderRadius: '999px', border: '1px solid #fecaca' }}>
+                    ⏰ Max Login Time: 10:15 AM (After = Half Day)
+                  </span>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '8px' }}>
+                  <div style={{ background: '#ffffff', padding: '9px 12px', borderRadius: '10px', border: '1px solid #bfdbfe' }}>
+                    <div style={{ fontSize: '0.76rem', fontWeight: '800', color: '#1d4ed8' }}>💻 10:00 AM – 01:00 PM</div>
+                    <div style={{ fontSize: '0.74rem', color: '#334155', fontWeight: '600' }}>Software Development Sprint</div>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px' }}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedShift('shift_1')}
-                      style={{
-                        padding: '10px 12px',
-                        borderRadius: '10px',
-                        border: selectedShift === 'shift_1' ? '2px solid #2563eb' : '1px solid #cbd5e1',
-                        background: selectedShift === 'shift_1' ? '#eff6ff' : '#ffffff',
-                        color: selectedShift === 'shift_1' ? '#1d4ed8' : '#475569',
-                        fontWeight: '700',
-                        fontSize: '0.82rem',
-                        cursor: 'pointer',
-                        textAlign: 'left'
-                      }}
-                    >
-                      <div style={{ fontWeight: '800' }}>💻 Shift 1: Software Developer</div>
-                      <div style={{ fontSize: '0.74rem' }}>07:00 AM – 11:00 AM (4 Hours)</div>
-                      <div style={{ fontSize: '0.70rem', color: '#1d4ed8', marginTop: '2px', fontWeight: '600' }}>
-                        {history.some(r => r.date === getTodayStr() && r.shift === 'shift_1' && r.checkOut) ? '✅ Completed Today' : 'Cutoff: 08:00 AM (After = Half Day)'}
-                      </div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setSelectedShift('shift_2')}
-                      style={{
-                        padding: '10px 12px',
-                        borderRadius: '10px',
-                        border: selectedShift === 'shift_2' ? '2px solid #16a34a' : '1px solid #cbd5e1',
-                        background: selectedShift === 'shift_2' ? '#dcfce7' : '#ffffff',
-                        color: selectedShift === 'shift_2' ? '#14532d' : '#475569',
-                        fontWeight: '700',
-                        fontSize: '0.82rem',
-                        cursor: 'pointer',
-                        textAlign: 'left'
-                      }}
-                    >
-                      <div style={{ fontWeight: '800' }}>📊 Shift 2: BDA Phase 2</div>
-                      <div style={{ fontSize: '0.74rem' }}>11:00 AM – 05:00 PM (6 Hours)</div>
-                      <div style={{ fontSize: '0.70rem', color: '#166534', marginTop: '2px', fontWeight: '600' }}>
-                        {history.some(r => r.date === getTodayStr() && r.shift === 'shift_2' && r.checkOut) ? '✅ Completed Today' : 'Cutoff: 11:10 AM (After = Half Day)'}
-                      </div>
-                    </button>
+                  <div style={{ background: '#ffffff', padding: '9px 12px', borderRadius: '10px', border: '1px solid #e2e8f0' }}>
+                    <div style={{ fontSize: '0.76rem', fontWeight: '800', color: '#64748b' }}>🍽️ 01:00 PM – 02:00 PM</div>
+                    <div style={{ fontSize: '0.74rem', color: '#475569', fontWeight: '600' }}>Lunch Break</div>
                   </div>
-                  <div style={{ fontSize: '0.73rem', color: '#475569', marginTop: '6px' }}>
-                    ℹ️ You can attend and complete <strong>both</strong> shifts today. Select the shift you are currently attending.
+                  <div style={{ background: '#ffffff', padding: '9px 12px', borderRadius: '10px', border: '1px solid #a7f3d0' }}>
+                    <div style={{ fontSize: '0.76rem', fontWeight: '800', color: '#047857' }}>💼 02:00 PM – 07:00 PM</div>
+                    <div style={{ fontSize: '0.74rem', color: '#334155', fontWeight: '600' }}>BDA — ₹6,000 Product Track</div>
                   </div>
                 </div>
-              )}
-
-              {!isAshvini && isBda && !activeSession && (!currentShiftRecord || !currentShiftRecord.checkOut) && (
-                <div style={{
-                  background: '#f8fafc',
-                  border: '1.5px solid #cbd5e1',
-                  borderRadius: '14px',
-                  padding: '12px 16px',
-                  marginBottom: '1rem'
-                }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                    <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#0f172a' }}>
-                      ⚡ Select Today's Shift (Shift 2 or Shift 3)
-                    </span>
-                    <span style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                      Shift 1 is strictly for Software Developers
-                    </span>
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '10px' }}>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedShift('shift_2')}
-                      style={{
-                        padding: '10px 12px',
-                        borderRadius: '10px',
-                        border: selectedShift === 'shift_2' ? '2px solid #16a34a' : '1px solid #cbd5e1',
-                        background: selectedShift === 'shift_2' ? '#dcfce7' : '#ffffff',
-                        color: selectedShift === 'shift_2' ? '#14532d' : '#475569',
-                        fontWeight: '700',
-                        fontSize: '0.82rem',
-                        cursor: 'pointer',
-                        textAlign: 'left'
-                      }}
-                    >
-                      <div style={{ fontWeight: '800' }}>Shift 2: BDA Phase 2</div>
-                      <div style={{ fontSize: '0.74rem' }}>11:00 AM – 05:00 PM (6 Hours)</div>
-                      <div style={{ fontSize: '0.70rem', color: '#166534', marginTop: '2px', fontWeight: '600' }}>Cutoff: 11:10 AM (After = Half Day)</div>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => setSelectedShift('shift_3')}
-                      style={{
-                        padding: '10px 12px',
-                        borderRadius: '10px',
-                        border: selectedShift === 'shift_3' ? '2px solid #d97706' : '1px solid #cbd5e1',
-                        background: selectedShift === 'shift_3' ? '#fef3c7' : '#ffffff',
-                        color: selectedShift === 'shift_3' ? '#78350f' : '#475569',
-                        fontWeight: '700',
-                        fontSize: '0.82rem',
-                        cursor: 'pointer',
-                        textAlign: 'left'
-                      }}
-                    >
-                      <div style={{ fontWeight: '800' }}>Shift 3: BDA Phase 2 (Evening)</div>
-                      <div style={{ fontSize: '0.74rem' }}>05:00 PM – 11:00 PM (6 Hours)</div>
-                    </button>
-                  </div>
-                  <div style={{ fontSize: '0.73rem', color: '#475569', marginTop: '6px' }}>
-                    ℹ️ <strong>BDA Phase 2 Policy:</strong> Attendance login time is up to <strong>11:10 AM</strong>. Check-in after 11:10 AM is automatically marked as <strong>Half Day</strong>.
-                  </div>
-                </div>
-              )}
+              </div>
 
               <div className="today-info" style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', margin: '1rem 0' }}>
                 <div>
@@ -830,90 +569,36 @@ function EmployeePanel({ currentUser, setCurrentUser, showToast, onNavigate }) {
                   <i className="fas fa-sign-out-alt" style={{ marginRight: '6px' }}></i> Check Out
                 </button>
 
-                {isAshvini ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDailyModalType('software')
-                        setDailyModalOpen(true)
-                      }}
-                      style={{
-                        padding: '12px 18px',
-                        borderRadius: '10px',
-                        border: '1.5px solid #2563eb',
-                        background: '#eff6ff',
-                        color: '#1d4ed8',
-                        fontWeight: '700',
-                        fontSize: '0.88rem',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        boxShadow: '0 2px 4px rgba(37, 99, 235, 0.1)'
-                      }}
-                      title="Submit software developer work report (Shift 1)"
-                    >
-                      <i className="fas fa-code"></i> 💻 Software Report
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setDailyModalType('bda')
-                        setDailyModalOpen(true)
-                      }}
-                      style={{
-                        padding: '12px 18px',
-                        borderRadius: '10px',
-                        border: '1.5px solid #059669',
-                        background: '#ecfdf5',
-                        color: '#047857',
-                        fontWeight: '700',
-                        fontSize: '0.88rem',
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '6px',
-                        boxShadow: '0 2px 4px rgba(5, 150, 105, 0.1)'
-                      }}
-                      title="Submit BDA work report (Shift 2)"
-                    >
-                      <i className="fas fa-chart-line"></i> 📊 BDA Report
-                    </button>
-                  </>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setDailyModalType(isDev ? 'software' : 'bda')
-                      setDailyModalOpen(true)
-                    }}
-                    style={{
-                      padding: '12px 18px',
-                      borderRadius: '10px',
-                      border: '1.5px solid #2563eb',
-                      background: '#eff6ff',
-                      color: '#1d4ed8',
-                      fontWeight: '700',
-                      fontSize: '0.88rem',
-                      cursor: 'pointer',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      boxShadow: '0 2px 4px rgba(37, 99, 235, 0.1)'
-                    }}
-                    title="Submit or edit your daily work report for today or any previous date"
-                  >
-                    <i className="fas fa-file-signature"></i> 📝 Daily Work Report
-                  </button>
-                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDailyModalType('unified')
+                    setDailyModalOpen(true)
+                  }}
+                  style={{
+                    padding: '12px 18px',
+                    borderRadius: '10px',
+                    border: '1.5px solid #2563eb',
+                    background: '#eff6ff',
+                    color: '#1d4ed8',
+                    fontWeight: '700',
+                    fontSize: '0.88rem',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                    boxShadow: '0 2px 4px rgba(37, 99, 235, 0.1)'
+                  }}
+                  title="Submit your unified BDA + Development daily work report"
+                >
+                  <i className="fas fa-file-signature"></i> 📝 Daily Work Report (Dev + ₹6k BDA)
+                </button>
               </div>
 
               <div className="rule-card">
                 <small>
                   <i className="fas fa-info-circle" style={{ marginRight: '6px' }}></i> 
-                  <strong>Shift Rules ({userShift.name}):</strong> Shift hours {userShift.startTime} to {userShift.endTime} ({userShift.duration}). Full Day requires login by {userShift.lateLoginLimit || '08:00 AM'} and completing shift hours. Check-in after {userShift.lateLoginLimit || '08:00 AM'} is marked as Half Day. Check-in/out must be verified within {GEOFENCE.allowedRadiusMeters}m of {GEOFENCE.name}.
+                  <strong>Shift Rules ({userShift.name}):</strong> Shift hours 10:00 AM to 07:00 PM (10:00 AM–01:00 PM Software Dev | 01:00–02:00 PM Lunch | 02:00 PM–07:00 PM BDA ₹6,000 Product). Full Day requires login by {userShift.lateLoginLimit || '10:15'} AM and completing shift hours. Check-in after {userShift.lateLoginLimit || '10:15'} AM is marked as Half Day. Check-in/out must be verified within {GEOFENCE.allowedRadiusMeters}m of {GEOFENCE.name}.
                 </small>
               </div>
             </>
@@ -1253,22 +938,12 @@ function EmployeePanel({ currentUser, setCurrentUser, showToast, onNavigate }) {
             boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
             textAlign: 'center'
           }}>
-            <div style={{ fontSize: '40px', marginBottom: '12px' }}>
-              {checkoutSlotPrompt?.isTwoReportsDay ? (checkoutSlotPrompt?.submissionCount === 1 ? '🚪' : '🍱') : '📝'}
-            </div>
+            <div style={{ fontSize: '40px', marginBottom: '12px' }}>📝</div>
             <h3 style={{ fontSize: '1.25rem', fontWeight: 700, color: '#1e293b', marginBottom: '8px' }}>
-              {checkoutSlotPrompt?.isTwoReportsDay
-                ? (checkoutSlotPrompt?.submissionCount === 1
-                    ? 'Slot 2 (Logout Report) Pending'
-                    : 'Daily Work Reports Pending (Slot 1 & 2)')
-                : 'Daily Work Report Pending'}
+              Daily Work Report Pending
             </h3>
             <p style={{ fontSize: '0.92rem', color: '#64748b', lineHeight: 1.5, marginBottom: '20px' }}>
-              {checkoutSlotPrompt?.isTwoReportsDay
-                ? (checkoutSlotPrompt?.submissionCount === 1
-                    ? 'You have submitted your Pre-Lunch report (Slot 1), but today requires two daily reports. Your final Slot 2 (Logout Report) is still pending before checkout.'
-                    : 'For today (13 Oct 2026), all associates must submit daily reports in two slots (Pre-Lunch and Logout). You have not submitted your reports yet. Please submit your daily report now.')
-                : "You haven't submitted your daily work report for today yet. It is recommended to submit before leaving, but you can also submit it later at any time."}
+              You haven&apos;t submitted your BDA + Development daily work report (10–1 Software Dev &amp; 2–7 BDA ₹6,000 Product) yet. It is recommended to submit before checking out.
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <button
@@ -1332,30 +1007,17 @@ function EmployeePanel({ currentUser, setCurrentUser, showToast, onNavigate }) {
         </div>
       )}
 
-      {/* Daily Report Modal (Role & Department Aware) */}
-      {(dailyModalType === 'software') ? (
-        <SoftwareDailyReportModal
-          isOpen={dailyModalOpen}
-          onClose={() => setDailyModalOpen(false)}
-          currentUser={currentUser}
-          showToast={showToast}
-          onReportSubmitted={() => {
-            showToast('✅ Software daily report submitted successfully!', '#22c55e')
-            fetchEmployeeData(true)
-          }}
-        />
-      ) : (
-        <DailyReportModal
-          isOpen={dailyModalOpen}
-          onClose={() => setDailyModalOpen(false)}
-          currentUser={currentUser}
-          showToast={showToast}
-          onSuccess={() => {
-            showToast('✅ Daily report submitted successfully!', '#22c55e')
-            fetchEmployeeData(true)
-          }}
-        />
-      )}
+      {/* Unified BDA + Development Daily Work Report Modal */}
+      <DailyReportModal
+        isOpen={dailyModalOpen}
+        onClose={() => setDailyModalOpen(false)}
+        currentUser={currentUser}
+        showToast={showToast}
+        onSuccess={() => {
+          showToast('✅ Unified BDA + Development report submitted successfully!', '#22c55e')
+          fetchEmployeeData(true)
+        }}
+      />
 
       {/* Product Conversion Modal */}
       <ConversionDataFillModal

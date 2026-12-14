@@ -9,10 +9,7 @@ function MarkAttendanceModal({ isOpen, onClose, employee, onAttendanceMarked, sh
   const [checkIn, setCheckIn] = useState('')
   const [checkOut, setCheckOut] = useState('')
   const [status, setStatus] = useState('full-day')
-  const [shift, setShift] = useState('shift_1')
   const [loading, setLoading] = useState(false)
-
-  const isAshvini = employee?.email?.toLowerCase() === 'rajputaashu204@gmail.com' || employee?.name?.toLowerCase().includes('ashvini')
 
   useEffect(() => {
     if (isOpen) {
@@ -20,7 +17,6 @@ function MarkAttendanceModal({ isOpen, onClose, employee, onAttendanceMarked, sh
       setCheckIn('')
       setCheckOut('')
       setStatus('full-day')
-      setShift(employee?.shift || 'shift_1')
     }
   }, [isOpen, employee])
 
@@ -37,7 +33,7 @@ function MarkAttendanceModal({ isOpen, onClose, employee, onAttendanceMarked, sh
         checkIn,
         checkOut,
         status: status || 'full-day',
-        shift: isAshvini ? shift : (employee.shift || 'shift_1')
+        shift: employee.shift || 'shift_1'
       })
 
       showToast(`✅ Attendance saved as ${status === 'full-day' ? 'Full Day' : status} for ${employee.name}`, '#22c55e')
@@ -63,22 +59,8 @@ function MarkAttendanceModal({ isOpen, onClose, employee, onAttendanceMarked, sh
         <form onSubmit={handleSubmit}>
           <div className="input-group">
             <label>Employee</label>
-            <input type="text" className="auth-input" value={`${employee.name} (${employee.department || '—'})`} readOnly />
+            <input type="text" className="auth-input" value={`${employee.name} (${employee.department || 'BDA + Development'})`} readOnly />
           </div>
-
-          {isAshvini && (
-            <div className="input-group">
-              <label>Select Shift for Ashvini *</label>
-              <select 
-                className="auth-input" 
-                value={shift} 
-                onChange={(e) => setShift(e.target.value)}
-              >
-                <option value="shift_1">Shift 1: Software Development (07:00 AM - 11:00 AM)</option>
-                <option value="shift_2">Shift 2: BDA (11:00 AM - 05:00 PM)</option>
-              </select>
-            </div>
-          )}
 
           <div className="input-group">
             <label>Date</label>

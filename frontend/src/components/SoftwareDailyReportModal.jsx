@@ -135,7 +135,7 @@ function SoftwareDailyReportModal({ isOpen, onClose, currentUser, showToast, onR
                 {isExisting ? 'Edit Software Daily Report' : 'Software Daily Work Report'}
               </div>
               <div style={{ fontSize: '0.75rem', color: '#93c5fd' }}>
-                Shift 1 (07:00 AM - 11:00 AM) • Deadline: 07:00 PM Daily
+                Morning Dev Track (10:00 AM - 01:00 PM) • BDA + Development | Deadline: 07:00 PM
               </div>
             </div>
           </div>

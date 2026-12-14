@@ -14,8 +14,7 @@ import MyCallingList from './components/MyCallingList'
 import SplashScreen from './components/SplashScreen'
 import { messageAPI } from './services/api'
 
-// Software Portal Components
-import GrowthEngineerPortal from './components/growth/GrowthEngineerPortal'
+// Unified BDA + Development & Software Portal Components
 import SoftwareDashboard from './components/SoftwareDashboard'
 import SoftwareTaskManager from './components/SoftwareTaskManager'
 import SoftwareProjectManager from './components/SoftwareProjectManager'
@@ -27,6 +26,7 @@ import AnnouncementsView from './components/AnnouncementsView'
 import SettingsView from './components/SettingsView'
 import NotificationCenterModal from './components/NotificationCenterModal'
 import SoftwareDailyReportModal from './components/SoftwareDailyReportModal'
+import DailyReportModal from './components/DailyReportModal'
 import EmployeeProfileModal from './components/EmployeeProfileModal'
 import ChangePinModal from './components/ChangePinModal'
 import NotificationBanner from './components/NotificationBanner'
@@ -64,7 +64,6 @@ const ADMIN_NAV = [
 // ── Software Team sidebar nav definition ────────────────────────────────────
 const SOFTWARE_NAV = [
   // 1. Software Workspace
-  { id: 'growthPortal', icon: 'fa-bolt', label: 'Growth Hub (50/50)', group: 'Software Workspace', badgeText: 'HYBRID' },
   { id: 'softwareDashboard',    icon: 'fa-laptop-code',     label: 'Software Dashboard',  group: 'Software Workspace' },
   { id: 'softwareTasks',        icon: 'fa-tasks',           label: 'Sprint Tasks Board',  group: 'Software Workspace' },
   { id: 'softwareProjects',     icon: 'fa-project-diagram', label: 'Projects Hub',        group: 'Software Workspace' },
@@ -82,7 +81,7 @@ const SOFTWARE_NAV = [
   { id: 'softwareSettings',     icon: 'fa-cog',             label: 'Portal Settings',     group: 'Communication' },
 
   // 4. Leadership & Oversight (Anurag & Admin)
-  { id: 'managerReports',       icon: 'fa-clipboard-list',  label: 'BDA Daily Reports',   group: 'Leadership & Oversight', requiresLeadership: true }
+  { id: 'managerReports',       icon: 'fa-clipboard-list',  label: 'Team Daily Reports',  group: 'Leadership & Oversight', requiresLeadership: true }
 ]
 
 // ── HR Operations sidebar nav definition ────────────────────────────────────
@@ -115,85 +114,41 @@ function App() {
     return saved ? JSON.parse(saved) : null
   })
 
-  const isGrowthEngineer = (u) => {
-    if (!u) return false
-    const email = u.email?.toLowerCase().trim() || ''
-    const empId = String(u.empId || '').trim()
-    const name = (u.name || '').toLowerCase()
-    return (
-      email === 'rajputaashu204@gmail.com' || empId === '7096' || empId === 'AP7096' || name.includes('ashvini') ||
-      email === 'shraddhadhepe610@gmail.com' || empId === '7092' || empId === 'AP7092' || name.includes('shraddha') ||
-      email === 'dnyaneshwarirsd@gmail.com' || email === 'dandagawhaldnyaneshwari@gmail.com' || empId === '7089' || empId === 'AP7089' || name.includes('dnyaneshwari') ||
-      email === 'shitalbhade74@gmail.com' || empId === '7094' || empId === 'AP7094' || name.includes('shital')
-    )
-  }
-  const isAshvini = isGrowthEngineer
-
-  // Permission helpers: Anurag (Management/Lead), HR, Super Admin, and Ashvini can switch portals.
-  // Vivek and Mahesh are strictly software developers and stay in the software portal.
+  // Permission helper: Leadership (Admin, HR, Management / Anurag) can switch between BDA+Dev Command, Software Dev, and HR Portals
   const isAnuragOrSuperAdmin = (u) => {
     if (!u) return false
     const email = u.email?.toLowerCase().trim() || ''
-    const empId = String(u.empId || '').trim()
-    const isBlocked = (
-      email === 'letsmailvivek100@gmail.com' ||
-      empId === '7044' ||
-      empId === 'AP7044' ||
-      email === 'kadammahesh803@gmail.com' ||
-      ((empId === '7056' || empId === 'AP7056') && email !== 'anunand2004@gmail.com')
-    )
-    return !isBlocked && (
+    const empId = String(u.empId || '').trim().toUpperCase()
+    return (
       u.role === 'admin' ||
       u.role === 'hr' ||
+      u.role === 'manager' ||
       email === 'anunand2004@gmail.com' ||
       empId === '7017' ||
-      empId === 'AP7017'
+      empId === 'AP7017' ||
+      empId === '0000'
     )
   }
 
-  // ONLY Anurag / Super Admin (TL of Growth Team & Overall Admin) can switch portals.
-  // Growth Engineers (Ashvini, Shraddha, Dnyaneshwari, Shital) are strictly locked to the Growth Portal.
-  // Ashvini is NOT senior and has the exact same permissions as other Growth Engineers.
-  const canSwitchPortal = isAnuragOrSuperAdmin(currentUser) && !isGrowthEngineer(currentUser)
+  const canSwitchPortal = isAnuragOrSuperAdmin(currentUser)
 
   const getInitialPortalMode = (user) => {
     if (!user) return 'bda'
-    // Growth Engineers always land on and remain strictly in Growth Portal
-    if (isGrowthEngineer(user)) {
-      return 'growth'
-    }
     const saved = localStorage.getItem('aparaitech_portal_mode')
-    if (saved && ['growth', 'software', 'bda', 'hr'].includes(saved) && (user.role === 'admin' || user.role === 'hr' || user.email?.toLowerCase() === 'anunand2004@gmail.com' || String(user.empId) === '7017' || String(user.empId) === 'AP7017')) {
+    if (saved && ['software', 'bda', 'hr'].includes(saved) && isAnuragOrSuperAdmin(user)) {
       return saved
     }
-    if (user.role === 'hr') return 'hr'
-    // Anurag Nand (TL of Growth Team & Admin) default is Growth Portal
-    if (user.email?.toLowerCase() === 'anunand2004@gmail.com' || String(user.empId) === '7017' || String(user.empId) === 'AP7017') {
-      return 'growth'
-    }
-    if (isGrowthEngineer(user)) {
-      return 'growth'
-    }
-    if (user.role === 'admin') {
+    if (user.role === 'hr' || user.role === 'admin') {
       return 'hr'
     }
-    const dept = (user.department || '').toLowerCase()
-    const role = (user.role || '').toLowerCase()
-    const desig = (user.designation || '').toLowerCase()
-    const isDev = (
-      dept.includes('development') ||
-      dept.includes('software') ||
-      role === 'developer' ||
-      role === 'intern' ||
-      desig.includes('software') ||
-      desig.includes('developer') ||
-      desig.includes('engineer') ||
-      desig.includes('intern')
-    )
-    return isDev ? 'software' : 'bda'
+    if (user.role === 'manager' || user.email?.toLowerCase() === 'anunand2004@gmail.com' || String(user.empId) === '7017' || String(user.empId) === 'AP7017') {
+      return 'software'
+    }
+    // Unified BDA + Development workspace for all regular staff (10 AM - 7 PM: Morning Dev + Afternoon BDA ₹6k Product)
+    return 'bda'
   }
 
-  // Active portal mode ('software' vs 'bda' vs 'hr')
+  // Active portal mode ('bda' [BDA + Development] vs 'software' vs 'hr')
   const [portalMode, setPortalMode] = useState(() => {
     const saved = localStorage.getItem('aparaitech_current_user')
     if (saved) {
@@ -213,7 +168,8 @@ function App() {
         const u = JSON.parse(saved)
         const mode = getInitialPortalMode(u)
         if (mode === 'software') return 'softwareDashboard'
-        return u.role === 'admin' ? 'adminPanel' : 'dashboard'
+        if (mode === 'hr' || u.role === 'admin') return 'adminPanel'
+        return 'dashboard'
       } catch (e) {}
     }
     return 'dashboard'
@@ -244,7 +200,7 @@ function App() {
       setPortalMode(mode)
       if (mode === 'software') {
         setActiveTab('softwareDashboard')
-      } else if (currentUser.role === 'admin') {
+      } else if (mode === 'hr' || currentUser.role === 'admin') {
         setActiveTab('adminPanel')
         setAdminSection('overview')
       } else {
@@ -271,15 +227,13 @@ function App() {
         hasNotified7PMTodayRef.current = true
         popNotification({
           title: '📝 07:00 PM Work Report Deadline',
-          body: '07:00 PM deadline reached! Please submit your daily engineering / work report.',
+          body: '07:00 PM deadline reached! Please submit your BDA + Development daily work report.',
           tag: 'daily-report-deadline',
           onClick: () => {
-            const userDept = (currentUser?.department || '').toLowerCase()
-            const isSoftware = portalMode === 'software' || userDept.includes('development') || userDept.includes('software') || currentUser?.role === 'developer'
-            if (isSoftware) {
+            if (portalMode === 'software') {
               setIsGlobalReportModalOpen(true)
             } else {
-              setActiveTab('dailyReports')
+              setActiveTab('dashboard')
             }
           }
         })
@@ -317,7 +271,7 @@ function App() {
   const checkAssignedData = async () => {
     if (!currentUser) return
 
-    // 1. Check for BDA / calling leads assignment
+    // 1. Check for BDA / calling leads assignment (active in BDA + Development unified mode)
     if (currentUser.role !== 'admin' && portalMode === 'bda') {
       try {
         const res = await leadsAPI.getMyCallingSummary()
@@ -342,8 +296,8 @@ function App() {
       }
     }
 
-    // 2. Check for Software team task assignments
-    if (portalMode === 'software' && currentUser.role !== 'admin') {
+    // 2. Check for Software team task assignments (available in both BDA + Development & Software modes)
+    if ((portalMode === 'software' || portalMode === 'bda') && currentUser.role !== 'admin') {
       try {
         const res = await taskAPI.getMyTasks()
         if (res?.success && Array.isArray(res.data)) {
@@ -402,7 +356,7 @@ function App() {
     setPortalMode(mode)
     if (mode === 'software') {
       setActiveTab('softwareDashboard')
-    } else if (user.role === 'admin') {
+    } else if (mode === 'hr' || user.role === 'admin') {
       setActiveTab('adminPanel')
       setAdminSection('overview')
     } else {
@@ -431,19 +385,12 @@ function App() {
   }
 
   const handleTogglePortal = (mode) => {
-    // Growth Engineers cannot switch out of Growth Portal
-    if (isGrowthEngineer(currentUser)) {
-      setPortalMode('growth')
-      setActiveTab('growthPortal')
-      return
-    }
-    setPortalMode(mode)
-    localStorage.setItem('aparaitech_portal_mode', mode)
-    if (mode === 'growth') {
-      setActiveTab('growthPortal')
-    } else if (mode === 'software') {
+    const safeMode = ['bda', 'software', 'hr'].includes(mode) ? mode : 'bda'
+    setPortalMode(safeMode)
+    localStorage.setItem('aparaitech_portal_mode', safeMode)
+    if (safeMode === 'software') {
       setActiveTab('softwareDashboard')
-    } else if (mode === 'hr') {
+    } else if (safeMode === 'hr') {
       setActiveTab('adminPanel')
       setAdminSection('overview')
     } else {
@@ -454,7 +401,7 @@ function App() {
         setActiveTab('dashboard')
       }
     }
-    const modeName = mode === 'growth' ? 'Growth Engineer 50/50' : (mode === 'software' ? 'Software Team' : (mode === 'hr' ? 'Human Resources (HR)' : 'BDA Calling'))
+    const modeName = safeMode === 'software' ? 'Software Team' : (safeMode === 'hr' ? 'Human Resources (HR)' : 'BDA + Development')
     showToast(`Switched to ${modeName} Portal`, '#00A3C4')
   }
 
@@ -509,10 +456,9 @@ function App() {
             onOpenChangePin={() => setIsGlobalPinOpen(true)}
           />
 
-          <div className="main-layout" style={{ display: 'flex', gap: portalMode === 'growth' ? '0' : '1.5rem', flexWrap: 'wrap', width: '100%', padding: portalMode === 'growth' ? '0' : '1.5rem' }}>
+          <div className="main-layout" style={{ display: 'flex', gap: '1.5rem', flexWrap: 'wrap', width: '100%', padding: '1.5rem' }}>
 
-            {/* ── Desktop Sidebar Navigation Card (Hidden in Growth Mode & mobile <1024px) ─────────────────── */}
-            {portalMode !== 'growth' && (
+            {/* ── Desktop Sidebar Navigation Card (Hidden on mobile <1024px) ─────────────────── */}
             <div className="sidebar-card desktop-sidebar" style={{
               background: '#ffffff',
               borderRadius: '24px',
@@ -540,27 +486,27 @@ function App() {
                   marginBottom: '1rem'
                 }}>
                   <button
-                    onClick={() => handleTogglePortal('growth')}
+                    onClick={() => handleTogglePortal('bda')}
                     style={{
                       flex: 1,
-                      padding: '8px 6px',
+                      padding: '8px 8px',
                       borderRadius: '10px',
                       border: 'none',
-                      fontSize: '0.74rem',
+                      fontSize: '0.72rem',
                       fontWeight: '700',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      gap: '4px',
-                      background: portalMode === 'growth' ? 'linear-gradient(135deg, #0a192f, #00A3C4)' : 'transparent',
-                      color: portalMode === 'growth' ? '#ffffff' : '#64748b',
-                      boxShadow: portalMode === 'growth' ? '0 2px 8px rgba(0,163,196,0.3)' : 'none',
+                      gap: '5px',
+                      background: portalMode === 'bda' ? 'linear-gradient(135deg, #059669, #047857)' : 'transparent',
+                      color: portalMode === 'bda' ? '#ffffff' : '#64748b',
+                      boxShadow: portalMode === 'bda' ? '0 2px 8px rgba(5,150,105,0.3)' : 'none',
                       transition: 'all 0.2s ease'
                     }}
                   >
-                    <i className="fas fa-bolt" style={{ color: portalMode === 'growth' ? '#ffffff' : '#00A3C4' }}></i>
-                    Growth
+                    <i className="fas fa-layer-group"></i>
+                    BDA+Dev
                   </button>
                   <button
                     onClick={() => handleTogglePortal('software')}
@@ -569,7 +515,7 @@ function App() {
                       padding: '8px 8px',
                       borderRadius: '10px',
                       border: 'none',
-                      fontSize: '0.74rem',
+                      fontSize: '0.72rem',
                       fontWeight: '700',
                       cursor: 'pointer',
                       display: 'flex',
@@ -847,9 +793,9 @@ function App() {
                   </>
                 ) : (
                   <>
-                    {/* BDA Employee & Manager Navigation */}
-                    <div style={{ fontWeight: '800', fontSize: '0.72rem', color: '#059669', textTransform: 'uppercase', paddingLeft: '0.6rem', marginBottom: '8px', letterSpacing: '0.08em' }}>
-                      💼 BDA Calling Portal
+                    {/* BDA + Development Unified Employee & Manager Navigation */}
+                    <div style={{ fontWeight: '800', fontSize: '0.72rem', color: '#0284c7', textTransform: 'uppercase', paddingLeft: '0.6rem', marginBottom: '6px', letterSpacing: '0.08em' }}>
+                      🚀 BDA + Development (10-7)
                     </div>
 
                     <button
@@ -858,7 +804,7 @@ function App() {
                       onClick={() => setActiveTab('dashboard')}
                     >
                       <i className="fas fa-th-large" style={{ width: '16px', textAlign: 'center' }}></i>
-                      Working Dashboard
+                      Unified Hub (10 AM - 7 PM)
                     </button>
 
                     <button
@@ -867,8 +813,64 @@ function App() {
                       onClick={() => setActiveTab('attendance')}
                     >
                       <i className="fas fa-fingerprint" style={{ width: '16px', textAlign: 'center' }}></i>
-                      Attendance & Punch
+                      Face & Geo Attendance
                     </button>
+
+                    <div style={{ fontWeight: '800', fontSize: '0.68rem', color: '#2563eb', textTransform: 'uppercase', paddingLeft: '0.6rem', margin: '10px 0 4px', letterSpacing: '0.07em' }}>
+                      💻 10 AM – 1 PM • Software Dev
+                    </div>
+
+                    <button
+                      className={`sidebar-nav-btn ${activeTab === 'softwareTasks' ? 'active' : ''}`}
+                      style={{ ...sidebarBtnStyle(activeTab === 'softwareTasks'), position: 'relative' }}
+                      onClick={() => setActiveTab('softwareTasks')}
+                    >
+                      <i className="fas fa-tasks" style={{ width: '16px', textAlign: 'center' }}></i>
+                      <span style={{ flex: 1 }}>Sprint Tasks Board</span>
+                      {assignedTasksCount > 0 && (
+                        <span style={{
+                          background: '#2563eb',
+                          color: '#ffffff',
+                          borderRadius: '9999px',
+                          padding: '2px 8px',
+                          fontSize: '0.7rem',
+                          fontWeight: '800'
+                        }}>
+                          {assignedTasksCount}
+                        </span>
+                      )}
+                    </button>
+
+                    <button
+                      className={`sidebar-nav-btn ${activeTab === 'softwareProjects' ? 'active' : ''}`}
+                      style={sidebarBtnStyle(activeTab === 'softwareProjects')}
+                      onClick={() => setActiveTab('softwareProjects')}
+                    >
+                      <i className="fas fa-project-diagram" style={{ width: '16px', textAlign: 'center' }}></i>
+                      Projects Hub
+                    </button>
+
+                    <button
+                      className={`sidebar-nav-btn ${activeTab === 'softwareRepos' ? 'active' : ''}`}
+                      style={sidebarBtnStyle(activeTab === 'softwareRepos')}
+                      onClick={() => setActiveTab('softwareRepos')}
+                    >
+                      <i className="fas fa-code-branch" style={{ width: '16px', textAlign: 'center' }}></i>
+                      Code Repository
+                    </button>
+
+                    <button
+                      className={`sidebar-nav-btn ${activeTab === 'softwarePerformance' ? 'active' : ''}`}
+                      style={sidebarBtnStyle(activeTab === 'softwarePerformance')}
+                      onClick={() => setActiveTab('softwarePerformance')}
+                    >
+                      <i className="fas fa-code" style={{ width: '16px', textAlign: 'center' }}></i>
+                      Dev Velocity
+                    </button>
+
+                    <div style={{ fontWeight: '800', fontSize: '0.68rem', color: '#059669', textTransform: 'uppercase', paddingLeft: '0.6rem', margin: '10px 0 4px', letterSpacing: '0.07em' }}>
+                      💼 2 PM – 7 PM • BDA (₹6k Product)
+                    </div>
 
                     <button
                       className={`sidebar-nav-btn ${activeTab === 'callingList' ? 'active' : ''}`}
@@ -892,15 +894,6 @@ function App() {
                     </button>
 
                     <button
-                      className={`sidebar-nav-btn ${activeTab === 'leave' || activeTab === 'softwareLeave' ? 'active' : ''}`}
-                      style={sidebarBtnStyle(activeTab === 'leave' || activeTab === 'softwareLeave')}
-                      onClick={() => setActiveTab('leave')}
-                    >
-                      <i className="fas fa-calendar-alt" style={{ width: '16px', textAlign: 'center' }}></i>
-                      Leave Management
-                    </button>
-
-                    <button
                       className={`sidebar-nav-btn ${activeTab === 'performance' ? 'active' : ''}`}
                       style={sidebarBtnStyle(activeTab === 'performance')}
                       onClick={() => setActiveTab('performance')}
@@ -915,7 +908,38 @@ function App() {
                       onClick={() => setActiveTab('revenue')}
                     >
                       <i className="fas fa-rupee-sign" style={{ width: '16px', textAlign: 'center' }}></i>
-                      Revenue Tracker
+                      Revenue Tracker (₹6k)
+                    </button>
+
+                    <button
+                      className={`sidebar-nav-btn ${activeTab === 'softwareDailyReports' ? 'active' : ''}`}
+                      style={sidebarBtnStyle(activeTab === 'softwareDailyReports')}
+                      onClick={() => setActiveTab('softwareDailyReports')}
+                    >
+                      <i className="fas fa-clipboard-check" style={{ width: '16px', textAlign: 'center' }}></i>
+                      Daily Work Reports
+                    </button>
+
+                    <div style={{ fontWeight: '800', fontSize: '0.68rem', color: '#64748b', textTransform: 'uppercase', paddingLeft: '0.6rem', margin: '10px 0 4px', letterSpacing: '0.07em' }}>
+                      🏢 HR & Communications
+                    </div>
+
+                    <button
+                      className={`sidebar-nav-btn ${activeTab === 'leave' || activeTab === 'softwareLeave' ? 'active' : ''}`}
+                      style={sidebarBtnStyle(activeTab === 'leave' || activeTab === 'softwareLeave')}
+                      onClick={() => setActiveTab('leave')}
+                    >
+                      <i className="fas fa-calendar-alt" style={{ width: '16px', textAlign: 'center' }}></i>
+                      Leave Management
+                    </button>
+
+                    <button
+                      className={`sidebar-nav-btn ${activeTab === 'announcements' || activeTab === 'softwareAnnouncements' ? 'active' : ''}`}
+                      style={sidebarBtnStyle(activeTab === 'announcements' || activeTab === 'softwareAnnouncements')}
+                      onClick={() => setActiveTab('announcements')}
+                    >
+                      <i className="fas fa-bullhorn" style={{ width: '16px', textAlign: 'center' }}></i>
+                      Announcements
                     </button>
 
                     {/* Manager / HR Exclusive Navigation Item */}
@@ -956,20 +980,9 @@ function App() {
                 )
               )}
             </div>
-            )}
 
             {/* ── Main Content Pane ────────────────────────────────────── */}
             <div className="content-pane" style={{ flex: 1, minWidth: '320px' }}>
-
-              {/* ────────────────── FULL STACK GROWTH ENGINEER PORTAL (50/50) ────────────────── */}
-              {(portalMode === 'growth' || activeTab === 'growthPortal') && (
-                <GrowthEngineerPortal
-                  currentUser={currentUser}
-                  setCurrentUser={setCurrentUser}
-                  onNavigateHome={canSwitchPortal ? () => handleTogglePortal('software') : null}
-                  showToast={showToast}
-                />
-              )}
 
               {/* ────────────────── HR PORTAL VIEWS ────────────────── */}
               {portalMode === 'hr' && (
@@ -1231,6 +1244,67 @@ function App() {
                     />
                   )}
 
+                  {/* 6.2. Morning 10-1 Software Dev Views inside BDA + Development */}
+                  {activeTab === 'softwareDashboard' && (
+                    <SoftwareDashboard
+                      currentUser={currentUser}
+                      onNavigate={setActiveTab}
+                      showToast={showToast}
+                      onOpenProfile={() => setIsGlobalProfileOpen(true)}
+                      onOpenPin={() => setIsGlobalPinOpen(true)}
+                    />
+                  )}
+
+                  {activeTab === 'softwareTasks' && (
+                    <SoftwareTaskManager
+                      currentUser={currentUser}
+                      showToast={showToast}
+                    />
+                  )}
+
+                  {activeTab === 'softwareProjects' && (
+                    <SoftwareProjectManager
+                      currentUser={currentUser}
+                      showToast={showToast}
+                    />
+                  )}
+
+                  {activeTab === 'softwareRepos' && (
+                    <CodeRepositoryView
+                      currentUser={currentUser}
+                      showToast={showToast}
+                    />
+                  )}
+
+                  {activeTab === 'softwarePerformance' && (
+                    <SoftwarePerformanceView
+                      currentUser={currentUser}
+                      showToast={showToast}
+                    />
+                  )}
+
+                  {activeTab === 'softwareDailyReports' && (
+                    <SoftwareReportsView
+                      currentUser={currentUser}
+                      showToast={showToast}
+                    />
+                  )}
+
+                  {(activeTab === 'announcements' || activeTab === 'softwareAnnouncements') && (
+                    <AnnouncementsView
+                      currentUser={currentUser}
+                      showToast={showToast}
+                    />
+                  )}
+
+                  {activeTab === 'softwareSettings' && (
+                    <SettingsView
+                      currentUser={currentUser}
+                      onLogout={handleLogout}
+                      showToast={showToast}
+                    />
+                  )}
+
                   {/* 7. Manager / HR Team Reports Hub */}
                   {activeTab === 'managerReports' && (
                     <ManagerReportsView
@@ -1290,7 +1364,7 @@ function App() {
                     <div>
                       <div style={{ fontWeight: '800', fontSize: '0.95rem' }}>Aparaitech Software</div>
                       <div style={{ fontSize: '0.72rem', color: '#93c5fd' }}>
-                        {currentUser.name} ({portalMode === 'software' ? 'Software Portal' : (portalMode === 'hr' ? 'HR Portal' : 'BDA Portal')})
+                        {currentUser.name} ({portalMode === 'software' ? 'Software Portal' : (portalMode === 'hr' ? 'HR Portal' : 'BDA + Development')})
                       </div>
                     </div>
                   </div>
@@ -1330,7 +1404,7 @@ function App() {
                     }}>
                       <button
                         onClick={() => {
-                          handleTogglePortal('growth')
+                          handleTogglePortal('bda')
                           setMobileDrawerOpen(false)
                         }}
                         style={{
@@ -1344,12 +1418,12 @@ function App() {
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          gap: '4px',
-                          background: portalMode === 'growth' ? 'linear-gradient(135deg, #0a192f, #00A3C4)' : 'transparent',
-                          color: portalMode === 'growth' ? '#ffffff' : '#64748b'
+                          gap: '5px',
+                          background: portalMode === 'bda' ? 'linear-gradient(135deg, #059669, #047857)' : 'transparent',
+                          color: portalMode === 'bda' ? '#ffffff' : '#64748b'
                         }}
                       >
-                        <i className="fas fa-bolt" style={{ color: portalMode === 'growth' ? '#ffffff' : '#00A3C4' }}></i> Growth
+                        <i className="fas fa-layer-group"></i> BDA+Dev
                       </button>
                       <button
                         onClick={() => {
@@ -1373,29 +1447,6 @@ function App() {
                         }}
                       >
                         <i className="fas fa-laptop-code"></i> Software
-                      </button>
-                      <button
-                        onClick={() => {
-                          handleTogglePortal('bda')
-                          setMobileDrawerOpen(false)
-                        }}
-                        style={{
-                          flex: 1,
-                          padding: '8px 6px',
-                          borderRadius: '8px',
-                          border: 'none',
-                          fontSize: '0.74rem',
-                          fontWeight: '700',
-                          cursor: 'pointer',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          gap: '5px',
-                          background: portalMode === 'bda' ? 'linear-gradient(135deg, #059669, #047857)' : 'transparent',
-                          color: portalMode === 'bda' ? '#ffffff' : '#64748b'
-                        }}
-                      >
-                        <i className="fas fa-headset"></i> BDA
                       </button>
                       {(currentUser?.role === 'admin' || currentUser?.role === 'hr' || currentUser?.email === 'anunand2004@gmail.com') && (
                         <button
@@ -1642,8 +1693,8 @@ function App() {
                       </>
                     ) : (
                       <>
-                        <div style={{ fontWeight: '800', fontSize: '0.72rem', color: '#059669', textTransform: 'uppercase', paddingLeft: '0.6rem', marginBottom: '8px', letterSpacing: '0.08em' }}>
-                          💼 BDA Calling Portal
+                        <div style={{ fontWeight: '800', fontSize: '0.72rem', color: '#0284c7', textTransform: 'uppercase', paddingLeft: '0.6rem', marginBottom: '6px', letterSpacing: '0.08em' }}>
+                          🚀 BDA + Development (10-7)
                         </div>
 
                         <button
@@ -1655,7 +1706,7 @@ function App() {
                           }}
                         >
                           <i className="fas fa-th-large" style={{ width: '18px', textAlign: 'center' }}></i>
-                          Working Dashboard
+                          Unified Hub (10 AM - 7 PM)
                         </button>
 
                         <button
@@ -1667,8 +1718,64 @@ function App() {
                           }}
                         >
                           <i className="fas fa-fingerprint" style={{ width: '18px', textAlign: 'center' }}></i>
-                          Attendance & Punch
+                          Face & Geo Attendance
                         </button>
+
+                        <div style={{ fontWeight: '800', fontSize: '0.68rem', color: '#2563eb', textTransform: 'uppercase', paddingLeft: '0.6rem', margin: '8px 0 4px', letterSpacing: '0.07em' }}>
+                          💻 10 AM – 1 PM • Software Dev
+                        </div>
+
+                        <button
+                          className={`sidebar-nav-btn ${activeTab === 'softwareTasks' ? 'active' : ''}`}
+                          style={sidebarBtnStyle(activeTab === 'softwareTasks')}
+                          onClick={() => {
+                            setActiveTab('softwareTasks')
+                            setMobileDrawerOpen(false)
+                          }}
+                        >
+                          <i className="fas fa-tasks" style={{ width: '18px', textAlign: 'center' }}></i>
+                          Sprint Tasks Board
+                        </button>
+
+                        <button
+                          className={`sidebar-nav-btn ${activeTab === 'softwareProjects' ? 'active' : ''}`}
+                          style={sidebarBtnStyle(activeTab === 'softwareProjects')}
+                          onClick={() => {
+                            setActiveTab('softwareProjects')
+                            setMobileDrawerOpen(false)
+                          }}
+                        >
+                          <i className="fas fa-project-diagram" style={{ width: '18px', textAlign: 'center' }}></i>
+                          Projects Hub
+                        </button>
+
+                        <button
+                          className={`sidebar-nav-btn ${activeTab === 'softwareRepos' ? 'active' : ''}`}
+                          style={sidebarBtnStyle(activeTab === 'softwareRepos')}
+                          onClick={() => {
+                            setActiveTab('softwareRepos')
+                            setMobileDrawerOpen(false)
+                          }}
+                        >
+                          <i className="fas fa-code-branch" style={{ width: '18px', textAlign: 'center' }}></i>
+                          Code Repository
+                        </button>
+
+                        <button
+                          className={`sidebar-nav-btn ${activeTab === 'softwarePerformance' ? 'active' : ''}`}
+                          style={sidebarBtnStyle(activeTab === 'softwarePerformance')}
+                          onClick={() => {
+                            setActiveTab('softwarePerformance')
+                            setMobileDrawerOpen(false)
+                          }}
+                        >
+                          <i className="fas fa-code" style={{ width: '18px', textAlign: 'center' }}></i>
+                          Dev Velocity
+                        </button>
+
+                        <div style={{ fontWeight: '800', fontSize: '0.68rem', color: '#059669', textTransform: 'uppercase', paddingLeft: '0.6rem', margin: '8px 0 4px', letterSpacing: '0.07em' }}>
+                          💼 2 PM – 7 PM • BDA (₹6k Product)
+                        </div>
 
                         <button
                           className={`sidebar-nav-btn ${activeTab === 'callingList' ? 'active' : ''}`}
@@ -1695,18 +1802,6 @@ function App() {
                         </button>
 
                         <button
-                          className={`sidebar-nav-btn ${activeTab === 'leave' || activeTab === 'softwareLeave' ? 'active' : ''}`}
-                          style={sidebarBtnStyle(activeTab === 'leave' || activeTab === 'softwareLeave')}
-                          onClick={() => {
-                            setActiveTab('leave')
-                            setMobileDrawerOpen(false)
-                          }}
-                        >
-                          <i className="fas fa-calendar-alt" style={{ width: '18px', textAlign: 'center' }}></i>
-                          Leave Management
-                        </button>
-
-                        <button
                           className={`sidebar-nav-btn ${activeTab === 'performance' ? 'active' : ''}`}
                           style={sidebarBtnStyle(activeTab === 'performance')}
                           onClick={() => {
@@ -1727,7 +1822,43 @@ function App() {
                           }}
                         >
                           <i className="fas fa-rupee-sign" style={{ width: '18px', textAlign: 'center' }}></i>
-                          Revenue Tracker
+                          Revenue Tracker (₹6k)
+                        </button>
+
+                        <button
+                          className={`sidebar-nav-btn ${activeTab === 'softwareDailyReports' ? 'active' : ''}`}
+                          style={sidebarBtnStyle(activeTab === 'softwareDailyReports')}
+                          onClick={() => {
+                            setActiveTab('softwareDailyReports')
+                            setMobileDrawerOpen(false)
+                          }}
+                        >
+                          <i className="fas fa-clipboard-check" style={{ width: '18px', textAlign: 'center' }}></i>
+                          Daily Work Reports
+                        </button>
+
+                        <button
+                          className={`sidebar-nav-btn ${activeTab === 'leave' || activeTab === 'softwareLeave' ? 'active' : ''}`}
+                          style={sidebarBtnStyle(activeTab === 'leave' || activeTab === 'softwareLeave')}
+                          onClick={() => {
+                            setActiveTab('leave')
+                            setMobileDrawerOpen(false)
+                          }}
+                        >
+                          <i className="fas fa-calendar-alt" style={{ width: '18px', textAlign: 'center' }}></i>
+                          Leave Management
+                        </button>
+
+                        <button
+                          className={`sidebar-nav-btn ${activeTab === 'announcements' || activeTab === 'softwareAnnouncements' ? 'active' : ''}`}
+                          style={sidebarBtnStyle(activeTab === 'announcements' || activeTab === 'softwareAnnouncements')}
+                          onClick={() => {
+                            setActiveTab('announcements')
+                            setMobileDrawerOpen(false)
+                          }}
+                        >
+                          <i className="fas fa-bullhorn" style={{ width: '18px', textAlign: 'center' }}></i>
+                          Announcements
                         </button>
 
                         {isManagerOrAdmin && (
@@ -2108,7 +2239,8 @@ function App() {
         onNavigate={(tab) => {
           setIsNotifModalOpen(false)
           if (tab === 'attendance') setActiveTab('attendance')
-          else if (tab === 'tasks') setActiveTab(portalMode === 'software' ? 'softwareTasks' : 'dashboard')
+          else if (tab === 'tasks') setActiveTab('softwareTasks')
+          else if (tab === 'dailyReports') setIsGlobalReportModalOpen(true)
           else setActiveTab(tab)
         }}
         onOpenReportModal={() => {
@@ -2117,17 +2249,27 @@ function App() {
         }}
       />
 
-      {/* ── Global Quick Action Software Daily Report Modal ── */}
+      {/* ── Global Quick Action Daily Work Report Modal ── */}
       {isGlobalReportModalOpen && (
-        <SoftwareDailyReportModal
-          isOpen={isGlobalReportModalOpen}
-          onClose={() => setIsGlobalReportModalOpen(false)}
-          currentUser={currentUser}
-          onSuccess={() => {
-            setIsGlobalReportModalOpen(false)
-            showToast('🚀 Software daily report submitted successfully!', '#10b981')
-          }}
-        />
+        portalMode === 'software' ? (
+          <SoftwareDailyReportModal
+            isOpen={isGlobalReportModalOpen}
+            onClose={() => setIsGlobalReportModalOpen(false)}
+            currentUser={currentUser}
+            onSuccess={() => {
+              setIsGlobalReportModalOpen(false)
+              showToast('🚀 Daily work report submitted successfully!', '#10b981')
+            }}
+          />
+        ) : (
+          <DailyReportModal
+            isOpen={isGlobalReportModalOpen}
+            onClose={() => setIsGlobalReportModalOpen(false)}
+            currentUser={currentUser}
+            showToast={showToast}
+            onSuccess={() => setIsGlobalReportModalOpen(false)}
+          />
+        )
       )}
 
       {/* ── Global Employee Profile Modal ── */}

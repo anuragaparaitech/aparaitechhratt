@@ -37,8 +37,8 @@ function NotificationCenterModal({ isOpen, onClose, currentUser, onNavigate, onO
       bg: '#fef2f2',
       title: 'Daily Work Report Deadline Reminder',
       message: isAfter7PM
-        ? '⚠️ Attention: It is past 07:00 PM. Please submit your software engineering daily report immediately.'
-        : 'Daily report submission deadline is 07:00 PM. Record your completed tasks and blockers before shift ends.',
+        ? '⚠️ Attention: It is past 07:00 PM. Please submit your BDA + Development daily work report immediately.'
+        : 'Daily report submission deadline is 07:00 PM. Record Morning Dev (10 AM - 1 PM) & Afternoon BDA ₹6k Product (2 PM - 7 PM) progress.',
       actionText: 'Submit Report Now',
       action: () => {
         onClose()
@@ -51,8 +51,8 @@ function NotificationCenterModal({ isOpen, onClose, currentUser, onNavigate, onO
       icon: 'fa-fingerprint',
       color: '#2563eb',
       bg: '#eff6ff',
-      title: 'Shift 1 Timing (07:00 AM - 11:00 AM)',
-      message: 'Software Developers & Interns shift is active. Face recognition and GPS check-in status recorded.',
+      title: 'BDA + Development Shift (10:00 AM - 07:00 PM)',
+      message: 'Max login cutoff is 10:15 AM (after 10:15 AM = Half Day). Morning 10–1 Software Dev | Afternoon 2–7 BDA ₹6,000 Product.',
       actionText: 'Punch Desk',
       action: () => {
         onClose()
@@ -66,11 +66,11 @@ function NotificationCenterModal({ isOpen, onClose, currentUser, onNavigate, onO
       color: '#8b5cf6',
       bg: '#f5f3ff',
       title: 'Sprint Backlog & Tasks Review',
-      message: 'Active sprint tasks assigned to your desk. Update status as you progress.',
+      message: 'Active sprint tasks assigned for 10:00 AM - 01:00 PM Dev slot. Update status as you progress.',
       actionText: 'Open Sprint Board',
       action: () => {
         onClose()
-        if (onNavigate) onNavigate('tasks')
+        if (onNavigate) onNavigate('softwareTasks')
       }
     }
   ]

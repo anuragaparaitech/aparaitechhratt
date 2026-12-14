@@ -53,18 +53,10 @@ export const getProjectById = async (req, res) => {
   }
 }
 
-// Ashvini is strictly an employee and cannot create projects, edit projects, or assign team members
-const isRestrictedAshvini = (user) => {
+// Only Admin, Manager, or HR can create/edit projects or assign team members
+const canManageProjects = (user) => {
   if (!user) return false
-  const email = (user.email || '').toLowerCase().trim()
-  const empId = String(user.empId || '').trim().toUpperCase()
-  const name = (user.name || '').toLowerCase()
-  return (
-    email === 'rajputaashu204@gmail.com' ||
-    empId === '7096' ||
-    empId === 'AP7096' ||
-    name.includes('ashvini')
-  )
+  return ['admin', 'manager', 'hr'].includes(user.role)
 }
 
 // @desc    Create new project
@@ -72,10 +64,10 @@ const isRestrictedAshvini = (user) => {
 // @access  Private (Admin, Lead, Manager)
 export const createProject = async (req, res) => {
   try {
-    if (isRestrictedAshvini(req.user)) {
+    if (!canManageProjects(req.user)) {
       return res.status(403).json({
         success: false,
-        message: 'Forbidden: Ashvini is strictly an employee and is not authorized to create projects'
+        message: 'Forbidden: Only Admin, Manager, or HR can create new projects'
       })
     }
 
@@ -117,10 +109,10 @@ export const createProject = async (req, res) => {
 // @access  Private
 export const updateProject = async (req, res) => {
   try {
-    if (isRestrictedAshvini(req.user)) {
+    if (!canManageProjects(req.user)) {
       return res.status(403).json({
         success: false,
-        message: 'Forbidden: Ashvini is strictly an employee and is not authorized to edit projects or assign team members'
+        message: 'Forbidden: Only Admin, Manager, or HR can edit projects or assign team members'
       })
     }
 
@@ -156,10 +148,11 @@ export const updateProject = async (req, res) => {
 // @access  Private
 export const addMilestone = async (req, res) => {
   try {
-    if (isRestrictedAshvini(req.user)) {
+    const canManageProjects = ['admin', 'manager', 'hr'].includes(req.user.role)
+    if (!canManageProjects) {
       return res.status(403).json({
         success: false,
-        message: 'Forbidden: Ashvini is strictly an employee and is not authorized to add project milestones'
+        message: 'Forbidden: Only Admin, Manager, or HR can add project milestones'
       })
     }
 
@@ -200,10 +193,11 @@ export const addMilestone = async (req, res) => {
 // @access  Private
 export const toggleMilestone = async (req, res) => {
   try {
-    if (isRestrictedAshvini(req.user)) {
+    const canManageProjects = ['admin', 'manager', 'hr'].includes(req.user.role)
+    if (!canManageProjects) {
       return res.status(403).json({
         success: false,
-        message: 'Forbidden: Ashvini is strictly an employee and is not authorized to toggle project milestones'
+        message: 'Forbidden: Only Admin, Manager, or HR can update project milestones'
       })
     }
 

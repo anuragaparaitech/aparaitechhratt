@@ -18,11 +18,7 @@ function SoftwareReportsView({ currentUser, showToast }) {
   const fetchReports = async (isSilent = false) => {
     if (!isSilent) setLoading(true)
     try {
-      const isAshviniDev = currentUser?.email?.toLowerCase() === 'rajputaashu204@gmail.com' || devFilter === 'rajputaashu204@gmail.com'
       const params = {}
-      if (!isAshviniDev) {
-        params.reportType = 'software'
-      }
       if (dateFilter) params.date = dateFilter
       if (devFilter) params.email = devFilter
 

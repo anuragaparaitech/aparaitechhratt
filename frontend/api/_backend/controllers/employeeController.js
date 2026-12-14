@@ -84,45 +84,15 @@ export const seedDatabase = async () => {
         plainPassword: adminPassword,
         passcode: '1234',
         department: 'Management',
+        designation: 'System Administrator',
         role: 'admin',
         status: 'active'
       })
       console.log('✅ Admin account seeded successfully!')
     }
 
-    const hashedDefaultPassword = await bcrypt.hash(DEFAULT_PWD, salt)
-
-    // 2. Only seed initial employees if they do not exist yet!
-    // Never overwrite an existing employee's details because admin or user may have edited them.
-    for (const emp of activeEmployeesList) {
-      const query = {
-        $or: [
-          { email: emp.email.toLowerCase() },
-          { empId: emp.empId }
-        ]
-      }
-
-      const existingEmp = await Employee.findOne(query)
-      if (!existingEmp) {
-        await Employee.create({
-          empId: emp.empId,
-          name: emp.name,
-          email: emp.email.toLowerCase(),
-          password: hashedDefaultPassword,
-          plainPassword: DEFAULT_PWD,
-          passcode: '1234',
-          department: emp.department || 'Development',
-          designation: emp.designation || '',
-          phone: emp.phone || '',
-          dob: emp.dob || '',
-          role: emp.role || 'employee',
-          status: 'active',
-          shift: emp.shift || (emp.department === 'Development' || emp.department === 'Software Development' ? 'shift_1' : 'shift_2')
-        })
-      }
-    }
-
-    console.log('✅ Database seed check completed.')
+    // Saved employee records are preserved directly in MongoDB with Admin activation controls.
+    console.log('✅ Database seed check completed (Admin verified).')
   } catch (error) {
     console.error('❌ Seeding error:', error.message)
   }
@@ -156,7 +126,7 @@ export const getAllEmployees = async (req, res) => {
 }
 
 export const addEmployee = async (req, res) => {
-  const { empId, name, email, department, password, joiningDate, phone, dob, shift } = req.body
+  const { empId, name, email, department, designation, password, joiningDate, phone, dob, shift, role } = req.body
   
   try {
     const existingEmail = await Employee.findOne({ email: email.toLowerCase() })
@@ -194,10 +164,12 @@ export const addEmployee = async (req, res) => {
       name,
       email: email.toLowerCase(),
       password: hashedPassword,
-      department,
-      role: 'employee',
+      plainPassword: password || DEFAULT_PWD,
+      department: department || 'BDA + Development',
+      designation: designation || 'BDA + Development',
+      role: role || 'employee',
       status: 'active',
-      shift: shift || (department === 'Development' || department === 'Software Development' ? 'shift_1' : 'shift_2'),
+      shift: shift || 'shift_1',
       joinDate: joiningDate || new Date().toISOString().split('T')[0],
       phone: phone || '',
       dob: dob || ''
@@ -251,7 +223,7 @@ export const toggleEmployeeStatus = async (req, res) => {
 export const deleteAllEmployees = async (req, res) => {
   try {
     // Delete all except admins
-    await Employee.deleteMany({ role: 'employee' })
+    await Employee.deleteMany({ role: { $ne: 'admin' } })
     await Attendance.deleteMany({})
     await ActiveSession.deleteMany({})
     
@@ -362,25 +334,11 @@ export const updateEmployee = async (req, res) => {
       }
       employee.dob = normalizedDob
     }
-    const isAshviniTarget = oldEmail === 'rajputaashu204@gmail.com' ||
-      oldEmpId === 'AP7096' ||
-      oldEmpId === '7096' ||
-      (employee.name && employee.name.toLowerCase().includes('ashvini'))
-
     if (designation !== undefined) employee.designation = designation.trim()
     if (department !== undefined) employee.department = department.trim()
     if (status !== undefined) employee.status = status
     if (shift !== undefined) employee.shift = shift
-
-    if (isAshviniTarget) {
-      employee.role = 'employee'
-      if (!employee.department || employee.department === 'BDA' || employee.department === 'Development' || employee.department === 'Software Development') {
-        employee.department = 'Software Development & BDA'
-      }
-      if (!employee.designation || employee.designation === 'BDA' || employee.designation === 'Software Developer') {
-        employee.designation = 'Software Developer & BDA'
-      }
-    } else if (req.body.role !== undefined && req.body.role) {
+    if (req.body.role !== undefined && req.body.role) {
       employee.role = req.body.role
     }
     if (password && password.trim()) {

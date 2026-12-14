@@ -1,127 +1,72 @@
 import React, { useState, useEffect } from 'react'
 import { reportsAPI } from '../services/api'
 import { emitSyncEvent, SYNC_EVENTS } from '../utils/realtimeSync'
-import SoftwareDailyReportModal from './SoftwareDailyReportModal'
+
+const INITIAL_FORM_STATE = {
+  // Morning 10:00 AM - 01:00 PM: Software Development
+  tasksCompleted: '',
+  tasksInProgress: '',
+  hoursWorked: '3',
+  githubPrs: '',
+  blockers: '',
+  planTomorrow: '',
+  // Afternoon 02:00 PM - 07:00 PM: BDA (₹6,000 Product)
+  connectedCalls: 0,
+  callsAbove3Min: 0,
+  groupsCreated: 0,
+  membersInGroups: 0,
+  onboardingConversions: 0,
+  finalizeConversions: 0,
+  fullConversions: 0,
+  todayConversions: 0,
+  remarks: ''
+}
 
 function DailyReportModal({ isOpen, onClose, currentUser, onSuccess, showToast, targetEmployee, initialReport }) {
   const isAdmin = currentUser?.role === 'admin'
 
-  const [formData, setFormData] = useState({
-    connectedCalls: 0,
-    callsAbove3Min: 0,
-    groupsCreated: 0,
-    membersInGroups: 0,
-    onboardingConversions: 0,
-    finalizeConversions: 0,
-    fullConversions: 0,
-    todayConversions: 0,
-    remarks: ''
-  })
+  const [formData, setFormData] = useState(INITIAL_FORM_STATE)
   const [loading, setLoading] = useState(false)
   const [existingReport, setExistingReport] = useState(null)
-  const [slotInfo, setSlotInfo] = useState({
-    isTwoReportsDay: false,
-    submissionCount: 0,
-    maxSubmissions: 1,
-    currentSlot: 1,
-    slotLabel: 'Daily Work Report',
-    reports: []
-  })
-  const [autoInfo, setAutoInfo] = useState({
-    date: '',
-    time: ''
-  })
+  const [autoInfo, setAutoInfo] = useState({ date: '', time: '' })
   const [reportDate, setReportDate] = useState('')
 
-  const isLocked = Boolean(
-    (slotInfo.isTwoReportsDay ? slotInfo.submissionCount >= slotInfo.maxSubmissions : Boolean(existingReport)) && !isAdmin
-  )
+  const isLocked = Boolean(existingReport && !isAdmin)
 
   const activeEmployeeEmail = initialReport?.employeeEmail || targetEmployee?.email || currentUser?.email
   const activeEmployeeName = initialReport?.employeeName || targetEmployee?.name || currentUser?.name
   const activeEmployeeId = initialReport?.employeeId || targetEmployee?.empId || currentUser?.empId
-  const activeEmployeeTeam = initialReport?.teamName || targetEmployee?.department || currentUser?.department
+  const activeEmployeeTeam = initialReport?.teamName || targetEmployee?.department || currentUser?.department || 'BDA + Development'
+
+  const mapReportToForm = (rep) => ({
+    tasksCompleted: rep.tasksCompleted || '',
+    tasksInProgress: rep.tasksInProgress || '',
+    hoursWorked: rep.hoursWorked !== undefined ? String(rep.hoursWorked) : '3',
+    githubPrs: rep.githubPrs || '',
+    blockers: rep.blockers || '',
+    planTomorrow: rep.planTomorrow || '',
+    connectedCalls: rep.connectedCalls || 0,
+    callsAbove3Min: rep.callsAbove3Min || 0,
+    groupsCreated: rep.groupsCreated || 0,
+    membersInGroups: rep.membersInGroups || 0,
+    onboardingConversions: rep.onboardingConversions ?? 0,
+    finalizeConversions: rep.finalizeConversions ?? 0,
+    fullConversions: rep.fullConversions ?? (rep.todayConversions && !rep.onboardingConversions && !rep.finalizeConversions ? rep.todayConversions : 0),
+    todayConversions: rep.todayConversions || 0,
+    remarks: rep.remarks || ''
+  })
 
   const loadReportForDate = async (targetDate) => {
     try {
-      const res = await reportsAPI.getTodayStatus(targetDate, activeEmployeeEmail, 'bda')
+      const res = await reportsAPI.getTodayStatus(targetDate, activeEmployeeEmail, 'all')
       if (res && res.success) {
-        const isTwo = Boolean(res.isTwoReportsDay)
-        const subCount = res.submissionCount || 0
-        const maxSub = res.maxSubmissions || 1
-
-        setSlotInfo({
-          isTwoReportsDay: isTwo,
-          submissionCount: subCount,
-          maxSubmissions: maxSub,
-          currentSlot: res.currentSlot,
-          slotLabel: res.slotLabel || 'Daily Work Report',
-          reports: res.reports || []
-        })
-
-        if (isTwo) {
-          // If 2-reports day
-          if (subCount >= maxSub) {
-            // Both submitted: Lock and display latest report
-            const rep = res.latestReport || res.report
-            setExistingReport(rep)
-            if (rep) {
-              setFormData({
-                connectedCalls: rep.connectedCalls || 0,
-                callsAbove3Min: rep.callsAbove3Min || 0,
-                groupsCreated: rep.groupsCreated || 0,
-                membersInGroups: rep.membersInGroups || 0,
-                onboardingConversions: rep.onboardingConversions ?? 0,
-                finalizeConversions: rep.finalizeConversions ?? 0,
-                fullConversions: rep.fullConversions ?? (rep.todayConversions && !rep.onboardingConversions && !rep.finalizeConversions ? rep.todayConversions : 0),
-                todayConversions: rep.todayConversions || 0,
-                remarks: rep.remarks || ''
-              })
-            }
-          } else {
-            // Can submit next slot (Slot 1 or Slot 2)
-            setExistingReport(null)
-            setFormData({
-              connectedCalls: 0,
-              callsAbove3Min: 0,
-              groupsCreated: 0,
-              membersInGroups: 0,
-              onboardingConversions: 0,
-              finalizeConversions: 0,
-              fullConversions: 0,
-              todayConversions: 0,
-              remarks: ''
-            })
-          }
+        const rep = res.report || res.latestReport
+        if (rep && (rep.reportType === 'unified' || res.submitted || rep.connectedCalls > 0 || rep.todayConversions > 0 || rep.tasksCompleted)) {
+          setExistingReport(res.submitted ? rep : null)
+          setFormData(mapReportToForm(rep))
         } else {
-          // Standard 1-report day
-          if (res.report) {
-            setExistingReport(res.report)
-            setFormData({
-              connectedCalls: res.report.connectedCalls || 0,
-              callsAbove3Min: res.report.callsAbove3Min || 0,
-              groupsCreated: res.report.groupsCreated || 0,
-              membersInGroups: res.report.membersInGroups || 0,
-              onboardingConversions: res.report.onboardingConversions ?? 0,
-              finalizeConversions: res.report.finalizeConversions ?? 0,
-              fullConversions: res.report.fullConversions ?? (res.report.todayConversions && !res.report.onboardingConversions && !res.report.finalizeConversions ? res.report.todayConversions : 0),
-              todayConversions: res.report.todayConversions || 0,
-              remarks: res.report.remarks || ''
-            })
-          } else {
-            setExistingReport(null)
-            setFormData({
-              connectedCalls: 0,
-              callsAbove3Min: 0,
-              groupsCreated: 0,
-              membersInGroups: 0,
-              onboardingConversions: 0,
-              finalizeConversions: 0,
-              fullConversions: 0,
-              todayConversions: 0,
-              remarks: ''
-            })
-          }
+          setExistingReport(null)
+          setFormData(INITIAL_FORM_STATE)
         }
       }
     } catch (err) {
@@ -135,17 +80,7 @@ function DailyReportModal({ isOpen, onClose, currentUser, onSuccess, showToast, 
       if (initialReport) {
         setExistingReport(initialReport)
         setReportDate(initialReport.reportDate || '')
-        setFormData({
-          connectedCalls: initialReport.connectedCalls || 0,
-          callsAbove3Min: initialReport.callsAbove3Min || 0,
-          groupsCreated: initialReport.groupsCreated || 0,
-          membersInGroups: initialReport.membersInGroups || 0,
-          onboardingConversions: initialReport.onboardingConversions ?? 0,
-          finalizeConversions: initialReport.finalizeConversions ?? 0,
-          fullConversions: initialReport.fullConversions ?? (initialReport.todayConversions && !initialReport.onboardingConversions && !initialReport.finalizeConversions ? initialReport.todayConversions : 0),
-          todayConversions: initialReport.todayConversions || 0,
-          remarks: initialReport.remarks || ''
-        })
+        setFormData(mapReportToForm(initialReport))
         setAutoInfo({
           date: initialReport.reportDate || '',
           time: initialReport.reportTime || ''
@@ -182,40 +117,15 @@ function DailyReportModal({ isOpen, onClose, currentUser, onSuccess, showToast, 
   }
 
   if (!isOpen || !currentUser) return null
-  
-  // Check active portal mode ('software' vs 'bda')
-  const activePortal = typeof window !== 'undefined' ? (localStorage.getItem('aparaitech_portal_mode') || 'software') : 'software'
-  const isAshvini = currentUser?.email?.toLowerCase() === 'rajputaashu204@gmail.com' ||
-    String(currentUser?.empId) === 'AP7096' ||
-    String(currentUser?.empId) === '7096'
 
-  // If Ashvini is in BDA portal mode or opening BDA report, render BDA report form!
-  // Pure software developers are redirected to SoftwareDailyReportModal
-  const targetDept = (activeEmployeeTeam || currentUser?.department || '').toLowerCase()
-  const isSoftwareEmployee = !initialReport && !isAshvini && (
-    targetDept.includes('development') ||
-    targetDept.includes('software') ||
-    currentUser?.role === 'developer'
-  )
-
-  if (isSoftwareEmployee && !targetEmployee) {
-    return (
-      <SoftwareDailyReportModal
-        isOpen={isOpen}
-        onClose={onClose}
-        currentUser={currentUser}
-        showToast={showToast}
-        onReportSubmitted={onSuccess}
-      />
-    )
-  }
+  const TEXT_FIELDS = ['remarks', 'tasksCompleted', 'tasksInProgress', 'githubPrs', 'blockers', 'planTomorrow', 'hoursWorked']
 
   const handleChange = (e) => {
     if (isLocked) return
     const { name, value } = e.target
     setFormData(prev => ({
       ...prev,
-      [name]: name === 'remarks' ? value : Math.max(0, parseInt(value, 10) || 0)
+      [name]: TEXT_FIELDS.includes(name) ? value : Math.max(0, parseInt(value, 10) || 0)
     }))
   }
 
@@ -248,8 +158,9 @@ function DailyReportModal({ isOpen, onClose, currentUser, onSuccess, showToast, 
     try {
       const payload = {
         ...formData,
-        reportType: 'bda',
+        reportType: 'unified',
         reportDate,
+        hoursWorked: parseFloat(formData.hoursWorked) || 0,
         onboardingConversions: onbCount,
         finalizeConversions: finCount,
         fullConversions: fullCount,
@@ -266,7 +177,7 @@ function DailyReportModal({ isOpen, onClose, currentUser, onSuccess, showToast, 
         res = await reportsAPI.submitDaily(payload)
       }
 
-        if (res.success) {
+      if (res.success) {
         if (showToast) {
           showToast(`✅ ${res.message || 'Daily report saved successfully!'}`, '#16a34a')
         } else {
@@ -304,7 +215,7 @@ function DailyReportModal({ isOpen, onClose, currentUser, onSuccess, showToast, 
       <div className="modal-content" style={{
         background: '#ffffff',
         borderRadius: '20px',
-        maxWidth: '580px',
+        maxWidth: '720px',
         width: '100%',
         maxHeight: '92vh',
         overflowY: 'auto',
@@ -314,8 +225,8 @@ function DailyReportModal({ isOpen, onClose, currentUser, onSuccess, showToast, 
       }}>
         {/* Modal Header */}
         <div style={{
-          background: 'linear-gradient(135deg, #0a192f 0%, #1e3a8a 100%)',
-          padding: '1.25rem 1.75rem',
+          background: 'linear-gradient(135deg, #0a192f 0%, #0369a1 100%)',
+          padding: '1.25rem 1.5rem',
           borderRadius: '20px 20px 0 0',
           color: '#ffffff',
           display: 'flex',
@@ -323,12 +234,12 @@ function DailyReportModal({ isOpen, onClose, currentUser, onSuccess, showToast, 
           alignItems: 'center'
         }}>
           <div>
-            <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: '700', letterSpacing: '-0.02em' }}>
-              <i className="fas fa-clipboard-check" style={{ marginRight: '10px', color: '#60a5fa' }}></i>
-              Daily Working Report
+            <h3 style={{ margin: 0, fontSize: '1.2rem', fontWeight: '800', letterSpacing: '-0.02em' }}>
+              <i className="fas fa-clipboard-check" style={{ marginRight: '10px', color: '#38bdf8' }}></i>
+              BDA + Development Daily Work Report
             </h3>
-            <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: '#93c5fd' }}>
-              Aparaitech Software Performance Submission
+            <p style={{ margin: '4px 0 0', fontSize: '0.8rem', color: '#bae6fd' }}>
+              10:00 AM – 01:00 PM Software Dev • 02:00 PM – 07:00 PM BDA (₹6,000 Product)
             </p>
           </div>
           <button
@@ -351,53 +262,6 @@ function DailyReportModal({ isOpen, onClose, currentUser, onSuccess, showToast, 
           </button>
         </div>
 
-        {/* Status Alert Banners */}
-        {slotInfo.isTwoReportsDay && !isLocked && slotInfo.submissionCount === 0 && (
-          <div style={{
-            background: 'linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%)',
-            borderLeft: '4px solid #2563eb',
-            padding: '12px 16px',
-            margin: '1rem 1.5rem 0',
-            borderRadius: '10px',
-            fontSize: '0.84rem',
-            color: '#1e40af',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px'
-          }}>
-            <span style={{ fontSize: '1.4rem' }}>🍱</span>
-            <div>
-              <div style={{ fontWeight: '800' }}>Slot 1 of 2: Mandatory Pre-Lunch Report (Today Only)</div>
-              <div style={{ marginTop: '2px', color: '#1d4ed8' }}>
-                For today (13 Oct 2026), all associates must submit two reports. Please file your mid-day progress before lunch. You will submit your second report on shift logout.
-              </div>
-            </div>
-          </div>
-        )}
-
-        {slotInfo.isTwoReportsDay && !isLocked && slotInfo.submissionCount === 1 && (
-          <div style={{
-            background: 'linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%)',
-            borderLeft: '4px solid #f59e0b',
-            padding: '12px 16px',
-            margin: '1rem 1.5rem 0',
-            borderRadius: '10px',
-            fontSize: '0.84rem',
-            color: '#92400e',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '12px'
-          }}>
-            <span style={{ fontSize: '1.4rem' }}>🚪</span>
-            <div>
-              <div style={{ fontWeight: '800' }}>Slot 2 of 2: Mandatory Final Logout Report (Today Only)</div>
-              <div style={{ marginTop: '2px', color: '#b45309' }}>
-                Slot 1 (Pre-Lunch) was successfully submitted. Please enter your final day conversions and metrics now before checking out.
-              </div>
-            </div>
-          </div>
-        )}
-
         {isLocked && (
           <div style={{
             background: '#fef2f2',
@@ -415,9 +279,7 @@ function DailyReportModal({ isOpen, onClose, currentUser, onSuccess, showToast, 
             <div>
               <div style={{ fontWeight: '800' }}>🔒 Daily Report Submitted & Locked</div>
               <div style={{ marginTop: '2px', color: '#b91c1c' }}>
-                {slotInfo.isTwoReportsDay
-                  ? `Both daily reports (Pre-Lunch & Logout) for ${reportDate} have been successfully submitted and verified. Only administrators can edit submitted reports.`
-                  : `Your daily report for ${reportDate} was already submitted (filed at ${existingReport?.reportTime || ''}). Employees cannot modify a submitted report. Please contact an Administrator if any corrections are needed.`}
+                {`Your daily report for ${reportDate} was already submitted (filed at ${existingReport?.reportTime || ''}). Employees cannot modify a submitted report. Please contact an Administrator if any corrections are needed.`}
               </div>
             </div>
           </div>
@@ -492,7 +354,111 @@ function DailyReportModal({ isOpen, onClose, currentUser, onSuccess, showToast, 
             </div>
           </div>
 
-          {/* Section: Performance Metrics */}
+          {/* Track 1: Software Development (10:00 AM - 01:00 PM) */}
+          <div style={{
+            background: '#eff6ff',
+            border: '1.5px solid #bfdbfe',
+            borderRadius: '14px',
+            padding: '14px',
+            marginBottom: '1.25rem'
+          }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
+              <div style={{ fontSize: '0.88rem', fontWeight: '800', color: '#1e3a8a', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <i className="fas fa-laptop-code" style={{ color: '#2563eb' }}></i>
+                Track 1: Software Development (10:00 AM – 01:00 PM)
+              </div>
+              <span style={{ fontSize: '0.72rem', fontWeight: '700', background: '#dbeafe', color: '#1d4ed8', padding: '3px 10px', borderRadius: '999px' }}>
+                Morning Dev Sprint
+              </span>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '10px', marginBottom: '10px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#1e293b', marginBottom: '4px' }}>
+                  Tasks / Features Completed
+                </label>
+                <textarea
+                  name="tasksCompleted"
+                  rows="2"
+                  value={formData.tasksCompleted}
+                  onChange={handleChange}
+                  disabled={isLocked}
+                  placeholder="Modules built, APIs fixed, UI tasks shipped (10 AM - 1 PM)..."
+                  style={{
+                    width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #93c5fd',
+                    background: isLocked ? '#f1f5f9' : '#ffffff', fontSize: '0.84rem', boxSizing: 'border-box', resize: 'vertical'
+                  }}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#1e293b', marginBottom: '4px' }}>
+                  Dev Hours (Std 3h)
+                </label>
+                <input
+                  type="number"
+                  step="0.5"
+                  min="0"
+                  max="12"
+                  name="hoursWorked"
+                  value={formData.hoursWorked}
+                  onChange={handleChange}
+                  disabled={isLocked}
+                  style={{
+                    width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #93c5fd',
+                    background: isLocked ? '#f1f5f9' : '#ffffff', fontSize: '0.88rem', fontWeight: '700', boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '10px' }}>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#1e293b', marginBottom: '4px' }}>
+                  In-Progress / Tomorrow Plan
+                </label>
+                <input
+                  type="text"
+                  name="tasksInProgress"
+                  value={formData.tasksInProgress}
+                  onChange={handleChange}
+                  disabled={isLocked}
+                  placeholder="Next dev task or pending item..."
+                  style={{
+                    width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #93c5fd',
+                    background: isLocked ? '#f1f5f9' : '#ffffff', fontSize: '0.84rem', boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+              <div>
+                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: '700', color: '#1e293b', marginBottom: '4px' }}>
+                  GitHub Commit / PR Link
+                </label>
+                <input
+                  type="text"
+                  name="githubPrs"
+                  value={formData.githubPrs}
+                  onChange={handleChange}
+                  disabled={isLocked}
+                  placeholder="Commit SHA or PR URL..."
+                  style={{
+                    width: '100%', padding: '8px 10px', borderRadius: '8px', border: '1px solid #93c5fd',
+                    background: isLocked ? '#f1f5f9' : '#ffffff', fontSize: '0.84rem', boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Track 2: BDA - ₹6,000 Product (02:00 PM - 07:00 PM) */}
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '6px' }}>
+            <div style={{ fontSize: '0.88rem', fontWeight: '800', color: '#065f46', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <i className="fas fa-headset" style={{ color: '#059669' }}></i>
+              Track 2: BDA — ₹6,000 Product (02:00 PM – 07:00 PM)
+            </div>
+            <span style={{ fontSize: '0.72rem', fontWeight: '700', background: '#dcfce7', color: '#15803d', padding: '3px 10px', borderRadius: '999px' }}>
+              Lunch Break: 01:00 PM – 02:00 PM
+            </span>
+          </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '1rem', marginBottom: '1rem' }}>
             <div>
               <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#1e293b', marginBottom: '6px' }}>
@@ -852,17 +818,9 @@ function DailyReportModal({ isOpen, onClose, currentUser, onSuccess, showToast, 
                   <>
                     <i className="fas fa-save"></i> Save Changes (Admin Update)
                   </>
-                ) : slotInfo.isTwoReportsDay && slotInfo.submissionCount === 0 ? (
-                  <>
-                    <i className="fas fa-utensils"></i> Submit Slot 1: Pre-Lunch Report
-                  </>
-                ) : slotInfo.isTwoReportsDay && slotInfo.submissionCount === 1 ? (
-                  <>
-                    <i className="fas fa-sign-out-alt"></i> Submit Slot 2: Final Logout Report
-                  </>
                 ) : (
                   <>
-                    <i className="fas fa-paper-plane"></i> Submit Daily Report
+                    <i className="fas fa-paper-plane"></i> Submit Unified Daily Report
                   </>
                 )}
               </button>

@@ -2,63 +2,51 @@
 export const SHIFTS = {
   shift_1: {
     id: 'shift_1',
-    name: 'Shift 1: Software Developer',
-    shortName: 'Shift 1',
-    roleLabel: 'Software Developer',
-    department: 'Development',
-    startTime: '07:00',
-    endTime: '11:00',
-    startMin: 7 * 60,         // 420 (07:00 AM)
-    endMin: 11 * 60,          // 660 (11:00 AM)
-    durationHours: 4,
-    graceMinutes: 60,         // Grace until 08:00 AM (login until 08:00 AM for Full Day; after 08:00 AM marked as Half Day)
+    name: 'BDA + Development (10:00 AM - 07:00 PM)',
+    shortName: '10 AM - 7 PM',
+    roleLabel: 'BDA + Development',
+    department: 'BDA + Development',
+    startTime: '10:00',
+    endTime: '19:00',
+    startMin: 10 * 60,        // 600 (10:00 AM)
+    endMin: 19 * 60,          // 1140 (07:00 PM)
+    durationHours: 9,         // 10:00 AM - 07:00 PM
+    graceMinutes: 15,         // Max login time 10:15 AM (after 10:15 AM marked as Half Day)
     checkoutGraceMinutes: 15,
-    lateLoginLimit: '08:00'
+    lateLoginLimit: '10:15',
+    scheduleBreakdown: '10:00 AM - 01:00 PM: Software Development | 01:00 PM - 02:00 PM: Lunch Break | 02:00 PM - 07:00 PM: BDA (₹6,000 Product)'
   },
   shift_2: {
     id: 'shift_2',
-    name: 'Shift 2: BDA Phase 2',
-    shortName: 'Shift 2',
-    roleLabel: 'BDA / Sales Phase 2',
-    department: 'BDA',
-    startTime: '11:00',
-    endTime: '17:00',
-    startMin: 11 * 60,        // 660 (11:00 AM)
-    endMin: 17 * 60,          // 1020 (05:00 PM)
-    durationHours: 6,
-    graceMinutes: 10,         // Grace until 11:10 AM (login after 11:10 AM is marked as Half Day)
+    name: 'BDA + Development (Afternoon BDA Priority)',
+    shortName: '10 AM - 7 PM',
+    roleLabel: 'BDA + Development',
+    department: 'BDA + Development',
+    startTime: '10:00',
+    endTime: '19:00',
+    startMin: 10 * 60,
+    endMin: 19 * 60,
+    durationHours: 9,
+    graceMinutes: 15,
     checkoutGraceMinutes: 15,
-    lateLoginLimit: '11:10'
+    lateLoginLimit: '10:15',
+    scheduleBreakdown: '10:00 AM - 01:00 PM: Software Development | 01:00 PM - 02:00 PM: Lunch Break | 02:00 PM - 07:00 PM: BDA (₹6,000 Product)'
   },
   shift_3: {
     id: 'shift_3',
-    name: 'Shift 3: BDA Phase 2 (Evening)',
-    shortName: 'Shift 3',
-    roleLabel: 'BDA / Sales Evening',
-    department: 'BDA',
-    startTime: '17:00',
-    endTime: '23:00',
-    startMin: 17 * 60,        // 1020 (05:00 PM)
-    endMin: 23 * 60,          // 1380 (11:00 PM)
-    durationHours: 6,
-    graceMinutes: 10,         // Grace until 17:10 (05:10 PM)
+    name: 'BDA + Development (Morning Dev Priority)',
+    shortName: '10 AM - 7 PM',
+    roleLabel: 'BDA + Development',
+    department: 'BDA + Development',
+    startTime: '10:00',
+    endTime: '19:00',
+    startMin: 10 * 60,
+    endMin: 19 * 60,
+    durationHours: 9,
+    graceMinutes: 15,
     checkoutGraceMinutes: 15,
-    lateLoginLimit: '17:10'
-  },
-  shift_growth: {
-    id: 'shift_growth',
-    name: 'Shift Growth: Full Stack Growth Engineer',
-    shortName: 'Growth Shift',
-    roleLabel: 'Growth Engineer (Software & Lead Gen)',
-    department: 'Growth',
-    startTime: '09:00',
-    endTime: '17:00',
-    startMin: 9 * 60,         // 540 (09:00 AM)
-    endMin: 17 * 60,          // 1020 (05:00 PM)
-    durationHours: 8,
-    graceMinutes: 15,         // Grace until 09:15 AM (login until 09:15 AM for Full Day; after 09:15 AM marked as Half Day)
-    checkoutGraceMinutes: 15,
-    lateLoginLimit: '09:15'
+    lateLoginLimit: '10:15',
+    scheduleBreakdown: '10:00 AM - 01:00 PM: Software Development | 01:00 PM - 02:00 PM: Lunch Break | 02:00 PM - 07:00 PM: BDA (₹6,000 Product)'
   }
 }
 
@@ -147,7 +135,7 @@ export const timeToMinutes = (timeStr) => {
 export const calcHours = (inT, outT) => {
   const inMin = timeToMinutes(inT)
   const outMin = timeToMinutes(outT)
-  if (!inMin || !outMin || outMin <= inMin) return '0h 0m'
+  if (inMin === null || outMin === null || outMin <= inMin) return '0h 0m'
   const diff = outMin - inMin
   return `${Math.floor(diff / 60)}h ${diff % 60}m`
 }
@@ -159,7 +147,7 @@ export const getAttendanceStatus = (checkIn, checkOut, shiftId = 'shift_1') => {
   if (!checkIn || !checkOut) return 'pending'
   const inMin = timeToMinutes(checkIn)
   const outMin = timeToMinutes(checkOut)
-  if (!inMin || !outMin || outMin <= inMin) return 'pending'
+  if (inMin === null || outMin === null || outMin <= inMin) return 'pending'
 
   const shift = SHIFTS[shiftId] || SHIFTS.shift_1
   const workedMinutes = outMin - inMin
@@ -169,8 +157,7 @@ export const getAttendanceStatus = (checkIn, checkOut, shiftId = 'shift_1') => {
   const cutoffMin = shift.startMin + (shift.graceMinutes !== undefined ? shift.graceMinutes : 15)
   const isLateLogin = inMin > cutoffMin
 
-  // If checked in after the grace cutoff (e.g. after 11:10 AM for BDA Phase 2):
-  // Rule: "bda phase 2 ka attendance login time 11.10 am tk hai uske baad half day"
+  // If checked in after max login time (10:15 AM for BDA + Development): mark as Half Day
   if (isLateLogin) {
     if (ratio >= 0.45) {
       return 'half-day'

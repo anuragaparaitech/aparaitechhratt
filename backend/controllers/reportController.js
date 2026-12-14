@@ -48,130 +48,20 @@ export const submitDailyReport = async (req, res) => {
       remarks = ''
     } = req.body
 
-    const userDeptLower = (user.department || '').toLowerCase()
-    const userDesigLower = (user.designation || '').toLowerCase()
-    const userRoleLower = (user.role || '').toLowerCase()
-    const isSoftwareReport = reportType === 'software' || (reportType !== 'bda' && (
-      Boolean(tasksCompleted || tasksInProgress || planTomorrow) ||
-      userDeptLower.includes('development') ||
-      userDeptLower.includes('software') ||
-      userDesigLower.includes('software') ||
-      userDesigLower.includes('developer') ||
-      userDesigLower.includes('engineer') ||
-      userRoleLower === 'developer'
-    ))
     const { dateStr: todayKolkata, timeStr } = getKolkataDateTime()
     const targetDate = reportDate && /^\d{4}-\d{2}-\d{2}$/.test(reportDate) ? reportDate : todayKolkata
 
     const isAdmin = user.role === 'admin'
     const targetEmail = (isAdmin && req.body.employeeEmail) ? req.body.employeeEmail.toLowerCase() : user.email.toLowerCase()
-    const isAshviniUser = targetEmail === 'rajputaashu204@gmail.com' || user.email?.toLowerCase() === 'rajputaashu204@gmail.com'
+    const targetEmp = targetEmail === user.email.toLowerCase()
+      ? user
+      : await Employee.findOne({ email: targetEmail })
 
-    // Special rule: Two daily reports allowed for today only (2026-10-13)
-    const isTwoReportsDay = (targetDate === '2026-10-13')
-
-    // Find existing reports for targetDate by this employee (scoped by reportType for Ashvini/explicit reportType)
-    const existingReportsQuery = {
-      employeeEmail: targetEmail,
-      reportDate: targetDate
-    }
-    if (isAshviniUser || reportType) {
-      existingReportsQuery.reportType = isSoftwareReport ? 'software' : 'bda'
-    }
-
-    const existingReports = await DailyReport.find(existingReportsQuery).sort({ createdAt: 1 })
-
-    const submissionCount = existingReports.length
-    const maxSubmissions = isTwoReportsDay ? 2 : 1
-
-    // If limit exceeded and not admin
-    if (!isAdmin && submissionCount >= maxSubmissions) {
-      return res.status(403).json({
-        success: false,
-        message: isTwoReportsDay
-          ? 'Both daily reports (Pre-Lunch and Logout) have already been submitted for today and cannot be modified. Only administrators can edit submitted reports.'
-          : 'Daily report has already been submitted for this date and cannot be modified. Only administrators can edit submitted reports.'
-      })
-    }
-
-    // Determine current slot
-    const slotNumber = isTwoReportsDay ? (submissionCount === 0 ? 1 : 2) : 1
-    const slotName = isTwoReportsDay
-      ? (slotNumber === 1 ? 'Pre-Lunch Report' : 'Logout Report')
-      : 'Daily Work Report'
-
-    // Format remarks to include slot tag if on 2-reports day
-    let finalRemarks = remarks ? remarks.trim() : ''
-    if (isTwoReportsDay) {
-      const tag = `[${slotName}]`
-      if (!finalRemarks.includes(tag)) {
-        finalRemarks = finalRemarks ? `${tag} ${finalRemarks}` : tag
-      }
-    }
-
-    if (isSoftwareReport) {
-      // If admin updating an existing software report
-      if (isAdmin && existingReports.length > 0 && (req.body._id || !isTwoReportsDay || existingReports.length >= maxSubmissions)) {
-        const reportToUpdate = (req.body._id ? existingReports.find(r => String(r._id) === String(req.body._id)) : null) || existingReports[existingReports.length - 1]
-        reportToUpdate.tasksCompleted = tasksCompleted || reportToUpdate.tasksCompleted || ''
-        reportToUpdate.tasksInProgress = tasksInProgress || reportToUpdate.tasksInProgress || ''
-        reportToUpdate.tasksPending = tasksPending || reportToUpdate.tasksPending || ''
-        reportToUpdate.hoursWorked = hoursWorked !== undefined ? Number(hoursWorked) : (reportToUpdate.hoursWorked || 0)
-        reportToUpdate.blockers = blockers || reportToUpdate.blockers || ''
-        reportToUpdate.planTomorrow = planTomorrow || reportToUpdate.planTomorrow || ''
-        reportToUpdate.githubPrs = githubPrs || reportToUpdate.githubPrs || ''
-        reportToUpdate.reportTime = timeStr
-        reportToUpdate.reportType = 'software'
-        if (remarks) reportToUpdate.remarks = finalRemarks
-        reportToUpdate.updatedByAdmin = user.name || user.email
-        await reportToUpdate.save()
-
-        return res.status(200).json({
-          success: true,
-          message: 'Software Daily Report updated successfully by Admin!',
-          data: reportToUpdate
-        })
-      }
-
-      const newReport = await DailyReport.create({
-        employeeId: user.empId || 'EMP',
-        employeeEmail: user.email.toLowerCase(),
-        employeeName: user.name,
-        teamName: user.department || 'Development',
-        reportType: 'software',
-        reportDate: targetDate,
-        reportTime: timeStr,
-        tasksCompleted: tasksCompleted || '',
-        tasksInProgress: tasksInProgress || '',
-        tasksPending: tasksPending || '',
-        hoursWorked: hoursWorked ? Number(hoursWorked) : 0,
-        blockers: blockers || '',
-        planTomorrow: planTomorrow || '',
-        githubPrs: githubPrs || '',
-        remarks: finalRemarks,
-        slotNumber,
-        slotName
-      })
-
-      const successMsg = isTwoReportsDay
-        ? (slotNumber === 1
-            ? '🍱 Pre-Lunch Software Report submitted successfully! (Slot 1/2). Please submit your final Logout report at the end of the day.'
-            : '🚪 Final Logout Software Report submitted successfully! (Slot 2/2). All daily reports completed for today!')
-        : 'Software Daily Report submitted successfully!'
-
-      return res.status(201).json({
-        success: true,
-        message: successMsg,
-        data: newReport
-      })
-    }
-
-    // ── BDA Report Processing ──
+    // Calculate BDA ₹6,000 product conversions & revenue
     let onbNum = Math.max(0, parseInt(onboardingConversions, 10) || 0)
     let finNum = Math.max(0, parseInt(finalizeConversions, 10) || 0)
     let fullNum = Math.max(0, parseInt(fullConversions, 10) || 0)
 
-    // Safeguard: If intern entered the rupee amount instead of count of conversions (e.g. 1500 instead of 1)
     if (onbNum >= 1500) {
       onbNum = onbNum % 1500 === 0 ? onbNum / 1500 : Math.round(onbNum / 1500)
     }
@@ -191,39 +81,124 @@ export const submitDailyReport = async (req, res) => {
       fullNum = conversionsNum
     }
 
-    // If admin is updating an already existing report
-    if (isAdmin && existingReports.length > 0 && (req.body._id || !isTwoReportsDay || existingReports.length >= maxSubmissions)) {
-      const reportToUpdate = (req.body._id ? existingReports.find(r => String(r._id) === String(req.body._id)) : null) || existingReports[existingReports.length - 1]
-      reportToUpdate.connectedCalls = Math.max(0, parseInt(connectedCalls, 10) || 0)
-      reportToUpdate.callsAbove3Min = Math.max(0, parseInt(callsAbove3Min, 10) || 0)
-      reportToUpdate.groupsCreated = Math.max(0, parseInt(groupsCreated, 10) || 0)
-      reportToUpdate.membersInGroups = Math.max(0, parseInt(membersInGroups, 10) || 0)
-      reportToUpdate.onboardingConversions = onbNum
-      reportToUpdate.finalizeConversions = finNum
-      reportToUpdate.fullConversions = fullNum
-      reportToUpdate.todayConversions = conversionsNum
-      reportToUpdate.revenue = revenueCalculated
-      reportToUpdate.reportTime = timeStr
-      reportToUpdate.remarks = finalRemarks
-      reportToUpdate.reportType = 'bda'
-      reportToUpdate.updatedByAdmin = user.name || user.email
-      await reportToUpdate.save()
+    const hasDevData = Boolean(
+      (tasksCompleted && tasksCompleted.trim()) ||
+      (tasksInProgress && tasksInProgress.trim()) ||
+      (tasksPending && tasksPending.trim()) ||
+      Number(hoursWorked) > 0 ||
+      (githubPrs && githubPrs.trim()) ||
+      (planTomorrow && planTomorrow.trim())
+    )
+    const hasBdaData = Boolean(
+      Number(connectedCalls) > 0 ||
+      Number(callsAbove3Min) > 0 ||
+      Number(groupsCreated) > 0 ||
+      Number(membersInGroups) > 0 ||
+      conversionsNum > 0
+    )
+
+    let resolvedType = reportType
+    if (!resolvedType || !['unified', 'bda', 'software'].includes(resolvedType)) {
+      if (hasDevData && !hasBdaData) resolvedType = 'software'
+      else if (hasBdaData && !hasDevData) resolvedType = 'bda'
+      else resolvedType = 'unified'
+    } else if (hasDevData && hasBdaData) {
+      resolvedType = 'unified'
+    }
+
+    const existingReports = await DailyReport.find({
+      employeeEmail: targetEmail,
+      reportDate: targetDate
+    }).sort({ createdAt: 1 })
+
+    const existingReport = req.body._id
+      ? existingReports.find(r => String(r._id) === String(req.body._id))
+      : existingReports[existingReports.length - 1]
+
+    // Allow merging afternoon BDA track into morning Software track (or vice versa) to form one Unified report,
+    // while preventing duplicate re-submission of the same/completed daily report for non-admins.
+    const canComplementMorningSoftware =
+      existingReport &&
+      existingReport.reportType === 'software' &&
+      (resolvedType === 'bda' || resolvedType === 'unified') &&
+      hasBdaData
+
+    const canComplementBdaWithSoftware =
+      existingReport &&
+      existingReport.reportType === 'bda' &&
+      (resolvedType === 'software' || resolvedType === 'unified') &&
+      hasDevData
+
+    if (!isAdmin && existingReport && !canComplementMorningSoftware && !canComplementBdaWithSoftware) {
+      return res.status(403).json({
+        success: false,
+        message: 'Daily report has already been submitted for this date and cannot be modified. Only administrators can edit submitted reports.'
+      })
+    }
+
+    const finalRemarks = remarks ? remarks.trim() : ''
+
+    if (existingReport && (isAdmin || canComplementMorningSoftware || canComplementBdaWithSoftware)) {
+      if (hasDevData || isAdmin) {
+        if (tasksCompleted !== undefined && tasksCompleted !== '') existingReport.tasksCompleted = tasksCompleted
+        if (tasksInProgress !== undefined && tasksInProgress !== '') existingReport.tasksInProgress = tasksInProgress
+        if (tasksPending !== undefined && tasksPending !== '') existingReport.tasksPending = tasksPending
+        if (hoursWorked !== undefined && (Number(hoursWorked) > 0 || isAdmin)) existingReport.hoursWorked = Number(hoursWorked) || 0
+        if (blockers !== undefined && blockers !== '') existingReport.blockers = blockers
+        if (planTomorrow !== undefined && planTomorrow !== '') existingReport.planTomorrow = planTomorrow
+        if (githubPrs !== undefined && githubPrs !== '') existingReport.githubPrs = githubPrs
+      }
+
+      if (hasBdaData || isAdmin) {
+        existingReport.connectedCalls = Math.max(0, parseInt(connectedCalls, 10) || 0)
+        existingReport.callsAbove3Min = Math.max(0, parseInt(callsAbove3Min, 10) || 0)
+        existingReport.groupsCreated = Math.max(0, parseInt(groupsCreated, 10) || 0)
+        existingReport.membersInGroups = Math.max(0, parseInt(membersInGroups, 10) || 0)
+        existingReport.onboardingConversions = onbNum
+        existingReport.finalizeConversions = finNum
+        existingReport.fullConversions = fullNum
+        existingReport.todayConversions = conversionsNum
+        existingReport.revenue = revenueCalculated
+      }
+
+      existingReport.reportTime = timeStr
+      existingReport.reportType = (canComplementMorningSoftware || canComplementBdaWithSoftware || (existingReport.tasksCompleted && (existingReport.connectedCalls > 0 || existingReport.todayConversions > 0)))
+        ? 'unified'
+        : resolvedType
+      if (finalRemarks) {
+        existingReport.remarks = existingReport.remarks && !isAdmin
+          ? `${existingReport.remarks} | ${finalRemarks}`
+          : finalRemarks
+      }
+      if (isAdmin) {
+        existingReport.updatedByAdmin = user.name || user.email
+      }
+      await existingReport.save()
 
       return res.status(200).json({
         success: true,
-        message: `Daily report updated by Admin successfully! Revenue recorded: ₹${revenueCalculated.toLocaleString('en-IN')}`,
-        data: reportToUpdate
+        message: isAdmin
+          ? `Daily report updated by Admin successfully! Revenue: ₹${existingReport.revenue.toLocaleString('en-IN')}`
+          : `Unified BDA + Development report completed! Revenue recorded: ₹${existingReport.revenue.toLocaleString('en-IN')}`,
+        data: existingReport
       })
     }
 
     const newReport = await DailyReport.create({
-      employeeId: user.empId || 'EMP',
-      employeeEmail: user.email.toLowerCase(),
-      employeeName: user.name,
-      teamName: user.department || 'BDA',
-      reportType: 'bda',
+      employeeId: targetEmp?.empId || user.empId || 'EMP',
+      employeeEmail: targetEmail,
+      employeeName: targetEmp?.name || user.name,
+      teamName: targetEmp?.department || user.department || 'BDA + Development',
+      reportType: resolvedType,
       reportDate: targetDate,
       reportTime: timeStr,
+      tasksCompleted: tasksCompleted || '',
+      tasksInProgress: tasksInProgress || '',
+      tasksPending: tasksPending || '',
+      hoursWorked: hoursWorked ? Number(hoursWorked) : 0,
+      blockers: blockers || '',
+      planTomorrow: planTomorrow || '',
+      githubPrs: githubPrs || '',
       connectedCalls: Math.max(0, parseInt(connectedCalls, 10) || 0),
       callsAbove3Min: Math.max(0, parseInt(callsAbove3Min, 10) || 0),
       groupsCreated: Math.max(0, parseInt(groupsCreated, 10) || 0),
@@ -234,14 +209,12 @@ export const submitDailyReport = async (req, res) => {
       todayConversions: conversionsNum,
       revenue: revenueCalculated,
       remarks: finalRemarks,
-      slotNumber,
-      slotName
+      slotNumber: 1,
+      slotName: 'BDA + Development Daily Work Report'
     })
 
-    const successMsg = isTwoReportsDay
-      ? (slotNumber === 1
-          ? `🍱 Pre-Lunch Daily Report (Slot 1/2) submitted successfully! Revenue recorded: ₹${revenueCalculated.toLocaleString('en-IN')}. Please submit your final Logout report at the end of your shift.`
-          : `🚪 Final Logout Daily Report (Slot 2/2) submitted successfully! Revenue recorded: ₹${revenueCalculated.toLocaleString('en-IN')}. All daily reports completed for today!`)
+    const successMsg = resolvedType === 'software'
+      ? 'Morning Software Dev Report (10 AM - 1 PM) logged! Complete your Afternoon BDA ₹6,000 report after 2 PM.'
       : `Daily report submitted successfully! Revenue recorded: ₹${revenueCalculated.toLocaleString('en-IN')}`
 
     return res.status(201).json({
@@ -268,8 +241,6 @@ export const getDailyReports = async (req, res) => {
 
     // Employees can only view their own reports unless they are manager/admin/leadership
     const isLeadership = user.role === 'admin' || user.role === 'manager' || user.role === 'hr' || (user.email && user.email.toLowerCase() === 'anunand2004@gmail.com') || String(user.empId) === '7017' || String(user.empId) === 'AP7017'
-    const targetEmail = !isLeadership ? user.email.toLowerCase() : (email ? email.toLowerCase() : null)
-    const isAshviniTarget = targetEmail === 'rajputaashu204@gmail.com'
 
     if (!isLeadership) {
       query.employeeEmail = user.email.toLowerCase()
@@ -280,9 +251,14 @@ export const getDailyReports = async (req, res) => {
     if (date) query.reportDate = date
     if (teamName && teamName !== 'all') query.teamName = teamName
 
-    // If querying specifically for Ashvini, do NOT filter out her BDA reports so all historical data is visible
     if (req.query.reportType && req.query.reportType !== 'all') {
-      if (!isAshviniTarget) {
+      if (req.query.reportType === 'unified') {
+        query.reportType = 'unified'
+      } else if (req.query.reportType === 'software') {
+        query.reportType = { $in: ['software', 'unified'] }
+      } else if (req.query.reportType === 'bda') {
+        query.reportType = { $in: ['bda', 'unified'] }
+      } else {
         query.reportType = req.query.reportType
       }
     }
@@ -293,7 +269,8 @@ export const getDailyReports = async (req, res) => {
         { employeeId: { $regex: search, $options: 'i' } },
         { teamName: { $regex: search, $options: 'i' } },
         { remarks: { $regex: search, $options: 'i' } },
-        { tasksCompleted: { $regex: search, $options: 'i' } }
+        { tasksCompleted: { $regex: search, $options: 'i' } },
+        { planTomorrow: { $regex: search, $options: 'i' } }
       ]
     }
 
@@ -322,7 +299,6 @@ export const getTodayDailyStatus = async (req, res) => {
     const targetDate = date && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : dateStr
     const targetEmail = (user.role === 'admin' && email) ? email.toLowerCase() : user.email.toLowerCase()
 
-    const isTwoReportsDay = (targetDate === '2026-10-13')
     const query = {
       employeeEmail: targetEmail,
       reportDate: targetDate
@@ -332,22 +308,19 @@ export const getTodayDailyStatus = async (req, res) => {
     }
 
     const existingReports = await DailyReport.find(query).sort({ createdAt: 1 })
+    const latestReport = existingReports.length > 0 ? existingReports[existingReports.length - 1] : null
 
     const submissionCount = existingReports.length
-    const maxSubmissions = isTwoReportsDay ? 2 : 1
-    const isCompleted = submissionCount >= maxSubmissions
+    const maxSubmissions = 1
+    const isCompleted = submissionCount >= maxSubmissions && (!latestReport || latestReport.reportType === 'unified' || !reportType || latestReport.reportType === reportType)
 
-    const currentSlot = submissionCount === 0 ? 1 : (isTwoReportsDay && submissionCount === 1 ? 2 : null)
-    const slotLabel = submissionCount === 0
-      ? (isTwoReportsDay ? 'Pre-Lunch Report (Slot 1 of 2)' : 'Daily Work Report')
-      : (isTwoReportsDay && submissionCount === 1 ? 'Logout Report (Slot 2 of 2)' : 'Completed')
-
-    const latestReport = existingReports.length > 0 ? existingReports[existingReports.length - 1] : null
+    const currentSlot = isCompleted ? null : 1
+    const slotLabel = isCompleted ? 'Completed' : 'BDA + Development Daily Work Report'
 
     return res.status(200).json({
       success: true,
       todayDate: targetDate,
-      isTwoReportsDay,
+      isTwoReportsDay: false,
       maxSubmissions,
       submissionCount,
       submitted: isCompleted,
@@ -383,6 +356,14 @@ export const updateDailyReportByAdmin = async (req, res) => {
 
     const { id } = req.params
     const {
+      reportType,
+      tasksCompleted,
+      tasksInProgress,
+      tasksPending,
+      hoursWorked,
+      blockers,
+      planTomorrow,
+      githubPrs,
       connectedCalls,
       callsAbove3Min,
       groupsCreated,
@@ -397,6 +378,17 @@ export const updateDailyReportByAdmin = async (req, res) => {
     const report = await DailyReport.findById(id)
     if (!report) {
       return res.status(404).json({ success: false, message: 'Daily report not found' })
+    }
+
+    if (tasksCompleted !== undefined) report.tasksCompleted = tasksCompleted
+    if (tasksInProgress !== undefined) report.tasksInProgress = tasksInProgress
+    if (tasksPending !== undefined) report.tasksPending = tasksPending
+    if (hoursWorked !== undefined) report.hoursWorked = Number(hoursWorked) || 0
+    if (blockers !== undefined) report.blockers = blockers
+    if (planTomorrow !== undefined) report.planTomorrow = planTomorrow
+    if (githubPrs !== undefined) report.githubPrs = githubPrs
+    if (reportType && ['unified', 'bda', 'software'].includes(reportType)) {
+      report.reportType = reportType
     }
 
     if (connectedCalls !== undefined) report.connectedCalls = Math.max(0, parseInt(connectedCalls, 10) || 0)

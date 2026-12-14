@@ -46,7 +46,7 @@ function HolidayFormModal({ isOpen, onClose, onHolidaySaved, holidayToEdit, show
       try {
         const data = await employeeAPI.getAll()
         // Filter out admin
-        const filtered = (data.employees || []).filter(e => e.role === 'employee')
+        const filtered = (data.employees || []).filter(e => e.role !== 'admin')
         setEmployeesList(filtered)
       } catch (err) {
         console.error(err)

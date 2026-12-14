@@ -191,7 +191,7 @@ export const getMyPerformance = async (req, res) => {
         tenureMonth = empRecord.tenureMonth || getTenureMonthFromJoinDate(empRecord.joinDate || empRecord.createdAt)
       }
       
-      const isBda = !empRecord || !empRecord.department || /bda/i.test(empRecord.department) || /bda/i.test(empRecord.designation || '') || /sales/i.test(empRecord.department || '')
+      const isBda = !empRecord || !empRecord.department || /bda|development|sales|business/i.test(empRecord.department) || /bda|development|sales|business/i.test(empRecord.designation || '')
       
       if (isBda) {
         let criteria = DEFAULT_BDA_CRITERIA
@@ -206,7 +206,7 @@ export const getMyPerformance = async (req, res) => {
         targetRevenue = Number(rule.target) || 42000
         targetCalls = 500
         monthLabel = rule.label || `Month ${mKey}`
-        targetNote = `BDA ${monthLabel} Target: ₹${targetRevenue.toLocaleString('en-IN')} (${targetConversions} conversions)`
+        targetNote = `BDA + Dev ${monthLabel} Target: ₹${targetRevenue.toLocaleString('en-IN')} (${targetConversions} × ₹6,000)`
       } else {
         const setting = await SystemSetting.findOne({ key: 'intern_monthly_target' })
         if (setting && setting.value) {
@@ -249,7 +249,10 @@ export const getMyPerformance = async (req, res) => {
           onboardingConversions: todayReport?.onboardingConversions || 0,
           finalizeConversions: todayReport?.finalizeConversions || 0,
           fullConversions: todayReport?.fullConversions || 0,
-          revenue: todayReport?.revenue || 0
+          revenue: todayReport?.revenue || 0,
+          tasksCompleted: todayReport?.tasksCompleted || '',
+          hoursWorked: todayReport?.hoursWorked || 0,
+          githubPrs: todayReport?.githubPrs || ''
         },
         monthly: {
           period: currentMonthPrefix,
@@ -530,11 +533,11 @@ export const getTeamOverview = async (req, res) => {
   try {
     const todayStr = getKolkataDateStr()
 
-    // 1. All active employees
+    // 1. All active non-admin staff (employee, developer, manager)
     const activeEmployees = await Employee.find({
-      role: 'employee',
+      role: { $ne: 'admin' },
       status: 'active'
-    }).select('name email empId department shift phone')
+    }).select('name email empId department designation shift phone')
 
     // 2. Today's attendance records
     const todayAttendance = await Attendance.find({ date: todayStr })
@@ -569,9 +572,12 @@ export const getTeamOverview = async (req, res) => {
         const report = todayDailyReports.find(r => r.employeeEmail.toLowerCase() === email)
         submittedEmployees.push({
           ...empStatus,
-          connectedCalls: report.connectedCalls,
-          conversions: report.todayConversions,
-          revenue: report.revenue,
+          reportType: report.reportType || 'unified',
+          tasksCompleted: report.tasksCompleted || '',
+          hoursWorked: report.hoursWorked || 0,
+          connectedCalls: report.connectedCalls || 0,
+          conversions: report.todayConversions || 0,
+          revenue: report.revenue || 0,
           reportTime: report.reportTime
         })
       } else {
@@ -692,11 +698,12 @@ export const getBdaSalaryCriteria = async (req, res) => {
     const todayStr = getKolkataDateStr()
     const currentMonthPrefix = todayStr.substring(0, 7) // "YYYY-MM"
 
-    // Find all BDA employees
+    // Find all BDA + Development / BDA / Sales staff (excluding admin)
     const bdaEmployees = await Employee.find({
+      role: { $ne: 'admin' },
       $or: [
-        { department: { $regex: 'bda|sales|business', $options: 'i' } },
-        { designation: { $regex: 'bda|sales|business', $options: 'i' } }
+        { department: { $regex: 'bda|development|sales|business', $options: 'i' } },
+        { designation: { $regex: 'bda|development|sales|business', $options: 'i' } }
       ]
     }).select('empId name email department designation joinDate tenureMonth status phone')
 

@@ -266,8 +266,8 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
   const fullDays = attendance.filter(r => r.status === 'full-day').length
   const halfDays = attendance.filter(r => r.status === 'half-day').length
   const quarterDays = attendance.filter(r => r.status === 'quarter-day').length
-  const totalEmployees = employees.filter(e => e.role === 'employee').length
-  const activeEmployees = employees.filter(e => e.role === 'employee' && e.status === 'active').length
+  const totalEmployees = employees.filter(e => e.role !== 'admin').length
+  const activeEmployees = employees.filter(e => e.role !== 'admin' && e.status === 'active').length
   const checkedInNow = liveSessions.length
 
   // Filtered Lists
@@ -284,7 +284,7 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
       (emp.empId || '').toLowerCase().includes(match) ||
       (emp.email || '').toLowerCase().includes(match)
     )
-    const empShift = emp.shift || (emp.department === 'Development' || emp.department === 'Software Development' ? 'shift_1' : 'shift_2')
+    const empShift = (emp.shift && SHIFTS[emp.shift]) ? emp.shift : 'shift_1'
     const shiftMatch = empShiftFilter ? empShift === empShiftFilter : true
     return textMatch && shiftMatch
   })
@@ -294,7 +294,7 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
     const dateMatch = attDateFilter ? rec.date === attDateFilter : true
     const statusMatch = attStatusFilter ? rec.status === attStatusFilter : true
     const deptMatch = attDeptFilter ? (rec.department || '') === attDeptFilter : true
-    const recShift = rec.shift || (rec.department === 'Development' || rec.department === 'Software Development' ? 'shift_1' : 'shift_2')
+    const recShift = (rec.shift && SHIFTS[rec.shift]) ? rec.shift : 'shift_1'
     const shiftMatch = attShiftFilter ? recShift === attShiftFilter : true
     return nameMatch && dateMatch && statusMatch && deptMatch && shiftMatch
   }).sort((a, b) => b.date.localeCompare(a.date))
@@ -335,7 +335,7 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
   })
 
   // Department list for dropdown filter
-  const departments = [...new Set(employees.filter(e => e.role === 'employee').map(e => e.department))]
+  const departments = [...new Set(employees.filter(e => e.role !== 'admin').map(e => e.department))]
 
   // Event Handlers
   const handleToggleStatus = async (email) => {
@@ -563,7 +563,7 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
     }
     const data = [['Date', 'Emp ID', 'Employee', 'Department', 'Shift', 'Check-In', 'Check-Out', 'Hours', 'Status', 'Location', 'Reason']]
     attendance.forEach(r => {
-      const sKey = r.shift || (r.department === 'Development' || r.department === 'Software Development' ? 'shift_1' : 'shift_2')
+      const sKey = r.shift || 'shift_1'
       const shiftName = SHIFTS[sKey]?.name || r.shift || '—'
       const loc = r.locationDistanceMeters !== undefined && r.locationDistanceMeters !== null
         ? `${r.locationVerified ? 'Office' : 'Remote'} (${r.locationDistanceMeters}m)`
@@ -586,7 +586,7 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
     }
     const data = [['Date', 'Emp ID', 'Employee', 'Dept', 'Shift', 'Check-In', 'Check-Out', 'Hours', 'Status', 'Location']]
     filteredAttendance.forEach(r => {
-      const sKey = r.shift || (r.department === 'Development' || r.department === 'Software Development' ? 'shift_1' : 'shift_2')
+      const sKey = r.shift || 'shift_1'
       const shiftName = SHIFTS[sKey]?.name || r.shift || '—'
       const loc = r.locationDistanceMeters !== undefined && r.locationDistanceMeters !== null
         ? `${r.locationVerified ? 'Office' : 'Remote'} (${r.locationDistanceMeters}m)`
@@ -603,7 +603,7 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
   }
 
   const handleExportEmployees = () => {
-    const activeEmps = employees.filter(e => e.role === 'employee')
+    const activeEmps = employees.filter(e => e.role !== 'admin')
     if (!activeEmps.length) {
       alert('No employee data available to export')
       return
@@ -629,10 +629,10 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
       alert('No daily reports to export for current filter')
       return
     }
-    const data = [['Date', 'Time', 'Employee Name', 'Emp ID', 'Team', 'Connected Calls', 'Calls >3m', 'Groups Created', 'Members', 'Total Conversions', 'Onboarding (1.5k)', 'Finalize (4.5k)', 'Full (6k)', 'Revenue (INR)', 'Remarks']]
+    const data = [['Date', 'Time', 'Employee Name', 'Emp ID', 'Team', 'Dev Tasks (10-1)', 'Dev Hours', 'Connected Calls', 'Calls >3m', 'Groups Created', 'Members', 'Total Conversions', 'Onboarding (1.5k)', 'Finalize (4.5k)', 'Full (6k)', 'Revenue (INR)', 'Remarks']]
     filteredDaily.forEach(r => {
       data.push([
-        r.reportDate, r.reportTime, r.employeeName, r.employeeId, r.teamName, r.connectedCalls, r.callsAbove3Min, r.groupsCreated, r.membersInGroups, r.todayConversions, r.onboardingConversions || 0, r.finalizeConversions || 0, r.fullConversions || 0, r.revenue, r.remarks || ''
+        r.reportDate, r.reportTime, r.employeeName, r.employeeId, r.teamName, r.tasksCompleted || '', r.hoursWorked || 0, r.connectedCalls || 0, r.callsAbove3Min || 0, r.groupsCreated || 0, r.membersInGroups || 0, r.todayConversions || 0, r.onboardingConversions || 0, r.finalizeConversions || 0, r.fullConversions || 0, r.revenue || 0, r.remarks || ''
       ])
     })
     const ws = XLSX.utils.aoa_to_sheet(data)
@@ -1320,7 +1320,7 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', maxHeight: '200px', overflowY: 'auto' }}>
                   {liveSessions.slice(0, 5).map(emp => {
-                    const sKey = emp.shift || (emp.department === 'Development' || emp.department === 'Software Development' ? 'shift_1' : 'shift_2')
+                    const sKey = emp.shift || 'shift_1'
                     const sInfo = SHIFTS[sKey] || SHIFTS.shift_1
                     return (
                       <div
@@ -2125,6 +2125,7 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
                   <th>DATE & TIME</th>
                   <th>EMPLOYEE</th>
                   <th>TEAM</th>
+                  <th>DEV WORK (10–1)</th>
                   <th>CONNECTED CALLS</th>
                   <th>&gt;3 MIN CALLS</th>
                   <th>GROUPS CREATED</th>
@@ -2147,18 +2148,32 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
                         <strong>{r.employeeName}</strong>
                         <div style={{ fontSize: '0.72rem', color: '#64748b' }}>{r.employeeId}</div>
                       </td>
-                      <td>{r.teamName || 'BDA'}</td>
-                      <td><strong>{r.connectedCalls}</strong></td>
-                      <td>{r.callsAbove3Min}</td>
-                      <td>{r.groupsCreated}</td>
-                      <td>{r.membersInGroups}</td>
+                      <td>{r.teamName || 'BDA + Development'}</td>
+                      <td style={{ maxWidth: '200px', fontSize: '0.78rem' }}>
+                        {r.tasksCompleted ? (
+                          <div>
+                            <div style={{ fontWeight: '700', color: '#1e3a8a', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }} title={r.tasksCompleted}>
+                              {r.tasksCompleted}
+                            </div>
+                            <div style={{ fontSize: '0.7rem', color: '#64748b' }}>
+                              {r.hoursWorked ? `${r.hoursWorked}h Dev` : 'Dev logged'}
+                            </div>
+                          </div>
+                        ) : (
+                          <span style={{ color: '#94a3b8' }}>—</span>
+                        )}
+                      </td>
+                      <td><strong>{r.connectedCalls || 0}</strong></td>
+                      <td>{r.callsAbove3Min || 0}</td>
+                      <td>{r.groupsCreated || 0}</td>
+                      <td>{r.membersInGroups || 0}</td>
                       <td>
                         <span style={{
                           background: r.todayConversions > 0 ? '#dcfce7' : '#f1f5f9',
                           color: r.todayConversions > 0 ? '#15803d' : '#64748b',
                           padding: '3px 8px', borderRadius: '6px', fontWeight: '800'
                         }}>
-                          {r.todayConversions}
+                          {r.todayConversions || 0}
                         </span>
                         {(r.onboardingConversions > 0 || r.finalizeConversions > 0 || r.fullConversions > 0) && (
                           <div style={{ fontSize: '0.68rem', color: '#64748b', marginTop: '3px', whiteSpace: 'nowrap' }}>
@@ -2200,7 +2215,7 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
                   ))
                 ) : (
                   <tr>
-                    <td colSpan="11" style={{ textAlign: 'center', padding: '28px', color: '#64748b' }}>
+                    <td colSpan="12" style={{ textAlign: 'center', padding: '28px', color: '#64748b' }}>
                       No daily reports match the selected filters.
                     </td>
                   </tr>
@@ -2600,7 +2615,7 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
                     return `${String(h12).padStart(2, '0')}:${mStr} ${ampm}`
                   }
 
-                  const sKey = emp.shift || (emp.department === 'Development' || emp.department === 'Software Development' ? 'shift_1' : 'shift_2')
+                  const sKey = emp.shift || 'shift_1'
                   const sInfo = SHIFTS[sKey] || SHIFTS.shift_1
 
                   return (
@@ -2743,7 +2758,7 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
                 {
                   icon: '⏰', label: 'Assigned Shift',
                   value: (() => {
-                    const sKey = emp.shift || (emp.department === 'Development' || emp.department === 'Software Development' ? 'shift_1' : 'shift_2')
+                    const sKey = emp.shift || 'shift_1'
                     return SHIFTS[sKey]?.name || '—'
                   })()
                 },
@@ -2810,9 +2825,9 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
               style={{ maxWidth: '240px' }}
             >
               <option value="">All Shifts</option>
-              <option value="shift_1">Shift 1 (07:00 AM - 11:00 AM) • Software</option>
-              <option value="shift_2">Shift 2 (11:00 AM - 05:00 PM) • BDA Phase 2</option>
-              <option value="shift_3">Shift 3 (05:00 PM - 11:00 PM) • BDA Phase 2 (Evening)</option>
+              <option value="shift_1">BDA + Development (10:00 AM - 07:00 PM)</option>
+              <option value="shift_2">Afternoon BDA Track (10:00 AM - 07:00 PM)</option>
+              <option value="shift_3">Morning Dev Track (10:00 AM - 07:00 PM)</option>
             </select>
             <button className="g-button success" onClick={() => setIsAddOpen(true)}>
               <i className="fas fa-user-plus"></i> Add Employee
@@ -2950,7 +2965,7 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
                     <td>{emp.department}</td>
                     <td>
                       {(() => {
-                        const sKey = emp.shift || (emp.department === 'Development' || emp.department === 'Software Development' ? 'shift_1' : 'shift_2')
+                        const sKey = emp.shift || 'shift_1'
                         const sInfo = SHIFTS[sKey] || SHIFTS.shift_1
                         return (
                           <span style={{
@@ -3105,9 +3120,9 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
               onChange={(e) => setAttShiftFilter(e.target.value)}
             >
               <option value="">All Shifts</option>
-              <option value="shift_1">Shift 1 (07:00 AM - 11:00 AM)</option>
-              <option value="shift_2">Shift 2 (11:00 AM - 05:00 PM)</option>
-              <option value="shift_3">Shift 3 (05:00 PM - 11:00 PM)</option>
+              <option value="shift_1">Shift 1: BDA + Dev (10:00 AM - 07:00 PM)</option>
+              <option value="shift_2">Shift 2: Afternoon BDA (10:00 AM - 07:00 PM)</option>
+              <option value="shift_3">Shift 3: Morning Dev (10:00 AM - 07:00 PM)</option>
             </select>
             <button 
               className="g-button excel" 
@@ -3182,7 +3197,7 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
                       <td>{rec.department}</td>
                       <td>
                         {(() => {
-                          const sKey = rec.shift || (rec.department === 'Development' || rec.department === 'Software Development' ? 'shift_1' : 'shift_2')
+                          const sKey = rec.shift || 'shift_1'
                           const sInfo = SHIFTS[sKey] || SHIFTS.shift_1
                           return (
                             <span style={{

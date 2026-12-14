@@ -27,7 +27,8 @@ const EmployeeSchema = new mongoose.Schema({
   },
   department: {
     type: String,
-    required: true
+    required: true,
+    default: 'BDA + Development'
   },
   joinDate: {
     type: String,
@@ -42,7 +43,7 @@ const EmployeeSchema = new mongoose.Schema({
   },
   role: {
     type: String,
-    enum: ['admin', 'manager', 'hr', 'employee'],
+    enum: ['admin', 'manager', 'hr', 'employee', 'developer'],
     default: 'employee'
   },
   status: {
@@ -62,7 +63,8 @@ const EmployeeSchema = new mongoose.Schema({
     type: String
   },
   designation: {
-    type: String
+    type: String,
+    default: 'BDA + Development'
   },
   profileImageUrl: {
     type: String

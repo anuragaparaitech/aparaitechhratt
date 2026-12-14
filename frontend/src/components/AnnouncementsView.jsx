@@ -46,10 +46,10 @@ function AnnouncementsView({ currentUser, showToast }) {
         },
         {
           _id: 'ann-2',
-          title: '⏰ Shift 1 Timing & 7:00 PM Daily Work Report Reminders',
-          content: 'All Software Developers and Interns are reminded of Shift 1 timing (07:00 AM - 11:00 AM). Please ensure your Daily Work Report is submitted before the 07:00 PM deadline every evening with today’s completed tasks, hours, and tomorrow’s plan.',
+          title: '⏰ BDA + Development Shift (10:00 AM - 07:00 PM) & Daily Work Report',
+          content: 'All BDA + Development team members work 10:00 AM - 07:00 PM with a strict max login cutoff of 10:15 AM (login after 10:15 AM = Half Day). Morning 10:00 AM - 01:00 PM: Software Development | 01:00 PM - 02:00 PM: Lunch | 02:00 PM - 07:00 PM: BDA (₹6,000 Product). Submit your unified Daily Work Report by 07:00 PM.',
           category: 'Policy',
-          targetTeam: 'Development',
+          targetTeam: 'BDA + Development',
           priority: 'Important',
           isPinned: true,
           postedBy: 'Management',

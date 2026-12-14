@@ -98,7 +98,7 @@ function CompanyDashboard({ currentUser, onNavigate, showToast, unreadMessagesCo
   const currentHour = now.getHours()
   const isPastEveningReminder = currentHour >= 19 // Past 7 PM
 
-  const userShiftKey = currentUser?.shift || (currentUser?.department === 'Development' || currentUser?.department === 'Software Development' ? 'shift_1' : 'shift_2')
+  const userShiftKey = (currentUser?.shift && SHIFTS[currentUser.shift]) ? currentUser.shift : 'shift_1'
   const userShift = SHIFTS[userShiftKey] || SHIFTS.shift_1
 
   const todayRevenue = (performance?.today?.todayConversions || 0) * 6000
@@ -151,7 +151,7 @@ function CompanyDashboard({ currentUser, onNavigate, showToast, unreadMessagesCo
             Welcome, {currentUser.name}! 👋
           </h1>
           <p style={{ margin: '6px 0 0', fontSize: '0.92rem', color: '#cbd5e1' }}>
-            Aparaitech Software Operations & Working Hub • {currentUser.department || 'Business Development'} Team
+            Aparaitech BDA + Development Hub • 10:00 AM – 07:00 PM (Max Login 10:15 AM) • {currentUser.department || 'BDA + Development'}
           </p>
         </div>
 
@@ -348,7 +348,7 @@ function CompanyDashboard({ currentUser, onNavigate, showToast, unreadMessagesCo
 
             <div style={{ fontSize: '0.8rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '6px' }}>
               <i className="fas fa-clock" style={{ color: '#2563eb' }}></i>
-              Shift: <strong>{userShift.name} ({userShift.startTime} - {userShift.endTime})</strong>
+              Shift: <strong>{userShift.name} • Login Cutoff 10:15 AM (10–1 Software Dev | 1–2 Lunch | 2–7 BDA ₹6k)</strong>
             </div>
             <div style={{ fontSize: '0.8rem', color: '#64748b', display: 'flex', alignItems: 'center', gap: '6px', marginTop: '4px' }}>
               <i className="fas fa-map-marker-alt" style={{ color: '#ef4444' }}></i>
@@ -490,6 +490,52 @@ function CompanyDashboard({ currentUser, onNavigate, showToast, unreadMessagesCo
                 </div>
                 <div style={{ fontWeight: '700', fontSize: '0.88rem', color: '#0c4a6e' }}>Mail Blast</div>
                 <div style={{ fontSize: '0.72rem', color: '#0369a1' }}>Log email campaign metrics</div>
+              </button>
+
+              {/* Software Sprint Tasks (10 AM - 1 PM) */}
+              <button
+                onClick={() => onNavigate('softwareTasks')}
+                style={{
+                  background: '#eef2ff',
+                  border: '1px solid #c7d2fe',
+                  borderRadius: '12px',
+                  padding: '14px 12px',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  transition: 'all 0.2s',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '4px'
+                }}
+              >
+                <div style={{ color: '#4f46e5', fontSize: '1.25rem' }}>
+                  <i className="fas fa-laptop-code"></i>
+                </div>
+                <div style={{ fontWeight: '700', fontSize: '0.88rem', color: '#312e81' }}>Sprint Tasks (10–1)</div>
+                <div style={{ fontSize: '0.72rem', color: '#4338ca' }}>Morning dev sprint board</div>
+              </button>
+
+              {/* Software Projects & Code Repo (10 AM - 1 PM) */}
+              <button
+                onClick={() => onNavigate('softwareProjects')}
+                style={{
+                  background: '#f8fafc',
+                  border: '1px solid #cbd5e1',
+                  borderRadius: '12px',
+                  padding: '14px 12px',
+                  cursor: 'pointer',
+                  textAlign: 'left',
+                  transition: 'all 0.2s',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '4px'
+                }}
+              >
+                <div style={{ color: '#0f172a', fontSize: '1.25rem' }}>
+                  <i className="fas fa-project-diagram"></i>
+                </div>
+                <div style={{ fontWeight: '700', fontSize: '0.88rem', color: '#0f172a' }}>Projects & Code Repo</div>
+                <div style={{ fontSize: '0.72rem', color: '#475569' }}>Milestones & GitHub workspace</div>
               </button>
 
               {/* Message Centre Button */}

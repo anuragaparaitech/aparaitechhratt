@@ -303,13 +303,13 @@ function LoginScreen({ onLogin, showToast }) {
               letterSpacing: '-0.02em',
               marginBottom: '0.75rem'
             }}>
-              Software Engineering <br />
+              BDA + Development <br />
               <span style={{
                 background: 'linear-gradient(135deg, #2dd4bf 0%, #38bdf8 100%)',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent'
               }}>
-                Work & Operations Portal
+                Unified Work Portal
               </span>
             </h1>
 
@@ -319,7 +319,7 @@ function LoginScreen({ onLogin, showToast }) {
               lineHeight: 1.65,
               marginBottom: '1.75rem'
             }}>
-              Manage daily tasks, projects, code commits, attendance face verification, and engineering reports in one unified portal.
+              10:00 AM – 07:00 PM Schedule (Max Login 10:15 AM) • Morning Software Development (10 AM – 1 PM) &amp; Afternoon BDA ₹6,000 Product (2 PM – 7 PM).
             </p>
           </div>
 

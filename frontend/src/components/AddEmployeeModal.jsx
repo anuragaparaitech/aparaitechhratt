@@ -37,7 +37,7 @@ function AddEmployeeModal({ isOpen, onClose, onEmployeeAdded, showToast }) {
   const [empId, setEmpId] = useState('')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
-  const [department, setDepartment] = useState('Development')
+  const [department, setDepartment] = useState('BDA + Development')
   const [shift, setShift] = useState('shift_1')
   const [password, setPassword] = useState('Aparaitech123@')
   const [joiningDate, setJoiningDate] = useState(() => new Date().toISOString().split('T')[0])
@@ -67,7 +67,7 @@ function AddEmployeeModal({ isOpen, onClose, onEmployeeAdded, showToast }) {
     setEmpId('')
     setName('')
     setEmail('')
-    setDepartment('Development')
+    setDepartment('BDA + Development')
     setShift('shift_1')
     setPassword('Aparaitech123@')
     setJoiningDate(new Date().toISOString().split('T')[0])
@@ -532,14 +532,11 @@ function AddEmployeeModal({ isOpen, onClose, onEmployeeAdded, showToast }) {
                 onChange={(e) => {
                   const val = e.target.value
                   setDepartment(val)
-                  if (val === 'Development' || val === 'Software Development') {
-                    setShift('shift_1')
-                  } else if (val === 'BDA' || val === 'Sales') {
-                    setShift('shift_2')
-                  }
+                  setShift('shift_1')
                 }}
                 required
               >
+                <option value="BDA + Development">BDA + Development</option>
                 <option value="BDA">BDA</option>
                 <option value="Software Development">Software Development</option>
                 <option value="Development">Development</option>
@@ -560,9 +557,9 @@ function AddEmployeeModal({ isOpen, onClose, onEmployeeAdded, showToast }) {
                 onChange={(e) => setShift(e.target.value)}
                 required
               >
-                <option value="shift_1">Shift 1: Software Developer (07:00 AM - 11:00 AM)</option>
-                <option value="shift_2">Shift 2: BDA Phase 2 (11:00 AM - 05:00 PM)</option>
-                <option value="shift_3">Shift 3: BDA Phase 2 Evening (05:00 PM - 11:00 PM)</option>
+                <option value="shift_1">Shift 1: BDA + Development (10:00 AM - 07:00 PM • Cutoff 10:15 AM)</option>
+                <option value="shift_2">Shift 2: BDA + Development (Afternoon ₹6k Focus)</option>
+                <option value="shift_3">Shift 3: BDA + Development (Morning Dev Focus)</option>
               </select>
             </div>
             <div className="input-group">

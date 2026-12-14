@@ -1,5 +1,5 @@
 // Aparaitech Work Portal Service Worker
-const CACHE_NAME = 'aparaitech-cache-v2';
+const CACHE_NAME = 'aparaitech-cache-v3';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/favicon.png',

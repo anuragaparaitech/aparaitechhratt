@@ -68,12 +68,18 @@ function AIDataDistributionCenter({ currentUser, showToast }) {
       const list = data.employees || []
       setEmployees(list)
       if (list.length > 0 && selectedEmployeeEmails.length === 0) {
-        // Default: select BDA employees if available, otherwise first employee
-        const bdaEmps = list.filter(e => (e.department || '').toUpperCase().includes('BDA') || e.email === 'rajputaashu204@gmail.com')
+        // Default: select active non-admin BDA + Development employees if available
+        const activeNonAdmin = list.filter(e => e.role !== 'admin' && e.status === 'active')
+        const pool = activeNonAdmin.length > 0 ? activeNonAdmin : list.filter(e => e.role !== 'admin')
+        const bdaEmps = pool.filter(e => {
+          const dept = (e.department || '').toUpperCase()
+          const desig = (e.designation || '').toUpperCase()
+          return dept.includes('BDA') || dept.includes('DEVELOPMENT') || desig.includes('BDA')
+        })
         if (bdaEmps.length > 0) {
           setSelectedEmployeeEmails(bdaEmps.map(e => e.email))
-        } else {
-          setSelectedEmployeeEmails([list[0].email])
+        } else if (pool.length > 0) {
+          setSelectedEmployeeEmails([pool[0].email])
         }
       }
     } catch (err) {
@@ -83,15 +89,23 @@ function AIDataDistributionCenter({ currentUser, showToast }) {
 
   // Quick Selection Helpers
   const handleSelectAllEmployees = () => {
-    setSelectedEmployeeEmails(employees.map(e => e.email))
+    const activeStaff = employees.filter(e => e.role !== 'admin' && e.status === 'active')
+    const pool = activeStaff.length > 0 ? activeStaff : employees.filter(e => e.role !== 'admin')
+    setSelectedEmployeeEmails(pool.map(e => e.email))
   }
 
   const handleSelectBDAEmployees = () => {
-    const bdaList = employees.filter(e => (e.department || '').toUpperCase().includes('BDA') || e.email === 'rajputaashu204@gmail.com')
+    const bdaList = employees.filter(e => {
+      if (e.role === 'admin' || e.status === 'inactive') return false
+      const dept = (e.department || '').toUpperCase()
+      const desig = (e.designation || '').toUpperCase()
+      return dept.includes('BDA') || dept.includes('DEVELOPMENT') || desig.includes('BDA')
+    })
     if (bdaList.length > 0) {
       setSelectedEmployeeEmails(bdaList.map(e => e.email))
     } else {
-      setSelectedEmployeeEmails(employees.map(e => e.email))
+      const nonAdmin = employees.filter(e => e.role !== 'admin')
+      setSelectedEmployeeEmails(nonAdmin.map(e => e.email))
     }
   }
 
@@ -1076,7 +1090,7 @@ Pooja Patil 9890123456 poojap@gmail.com MIT WPU (Duplicate Row)`
                         gap: '5px'
                       }}
                     >
-                      <i className="fas fa-briefcase"></i> BDA Team Only ({employees.filter(e => (e.department || '').toUpperCase() === 'BDA').length})
+                      <i className="fas fa-briefcase"></i> BDA + Dev Active ({employees.filter(e => e.role !== 'admin' && e.status === 'active' && ((e.department || '').toUpperCase().includes('BDA') || (e.department || '').toUpperCase().includes('DEVELOPMENT'))).length})
                     </button>
 
                     <button
@@ -1130,9 +1144,10 @@ Pooja Patil 9890123456 poojap@gmail.com MIT WPU (Duplicate Row)`
                       boxSizing: 'border-box'
                     }}
                   >
-                    <option value="All">All Departments</option>
-                    <option value="BDA">BDA Only</option>
-                    <option value="SOFTWARE">Software Only</option>
+                    <option value="All">All Team</option>
+                    <option value="BDA + DEVELOPMENT">BDA + Development</option>
+                    <option value="BDA">BDA Track</option>
+                    <option value="DEVELOPMENT">Software Dev</option>
                     <option value="HR">HR Only</option>
                   </select>
                 </div>
@@ -1148,11 +1163,13 @@ Pooja Patil 9890123456 poojap@gmail.com MIT WPU (Duplicate Row)`
                 }}>
                   {employees
                     .filter(emp => {
+                      if (emp.role === 'admin') return false
                       const matchesSearch = !empSearchFilter ||
                         (emp.name || '').toLowerCase().includes(empSearchFilter.toLowerCase()) ||
                         (emp.email || '').toLowerCase().includes(empSearchFilter.toLowerCase()) ||
                         (emp.empId || '').toLowerCase().includes(empSearchFilter.toLowerCase())
-                      const matchesDept = empDeptFilter === 'All' || (emp.department || '').toUpperCase() === empDeptFilter.toUpperCase()
+                      const deptUpper = (emp.department || '').toUpperCase()
+                      const matchesDept = empDeptFilter === 'All' || deptUpper.includes(empDeptFilter.toUpperCase())
                       return matchesSearch && matchesDept
                     })
                     .map(emp => {
@@ -1181,8 +1198,13 @@ Pooja Patil 9890123456 poojap@gmail.com MIT WPU (Duplicate Row)`
                               style={{ cursor: 'pointer' }}
                             />
                             <div>
-                              <div style={{ fontSize: '0.85rem', fontWeight: '700', color: isSelected ? '#1d4ed8' : '#0f172a' }}>
+                              <div style={{ fontSize: '0.85rem', fontWeight: '700', color: isSelected ? '#1d4ed8' : '#0f172a', display: 'flex', alignItems: 'center', gap: '6px' }}>
                                 {emp.name}
+                                {emp.status === 'inactive' && (
+                                  <span style={{ fontSize: '0.62rem', fontWeight: '800', background: '#fee2e2', color: '#dc2626', padding: '1px 6px', borderRadius: '999px' }}>
+                                    INACTIVE
+                                  </span>
+                                )}
                               </div>
                               <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
                                 {emp.email} • {emp.empId || 'EMP'}

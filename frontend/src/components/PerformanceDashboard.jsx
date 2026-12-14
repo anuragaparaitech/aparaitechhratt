@@ -149,7 +149,7 @@ function PerformanceDashboard({ currentUser, showToast }) {
             </div>
             <div>
               <h2 style={{ margin: 0, fontSize: '1.35rem', fontWeight: '800', color: '#0a192f' }}>
-                My Performance & Growth Dashboard
+                My BDA + Development Performance Dashboard
               </h2>
               <p style={{ margin: '2px 0 0', fontSize: '0.82rem', color: '#64748b' }}>
                 Comprehensive tracking of calls, outreach campaigns, candidate admissions, and earnings

@@ -1,5 +1,5 @@
 export const getEarlyCheckoutTemplate = (data) => {
-  const { name, date, actualOut, expectedOut = '18:30', diffMin, status } = data
+  const { name, date, actualOut, expectedOut = '19:00', diffMin, status } = data
   const statusFormatted = status.replace('-', ' ').toUpperCase()
   
   return `

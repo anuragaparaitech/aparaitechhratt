@@ -165,7 +165,7 @@ export const sendHalfDayEmail = async (employee, record) => {
     name: employee.name,
     date: record.date,
     workingHours: record.workingHours,
-    requiredHours: '9h 0m' // 9:30 AM to 6:30 PM is 9 hours
+    requiredHours: '9h 0m' // 10:00 AM to 07:00 PM (BDA + Development)
   })
   return sendMailHelper(employee.email, 'Half-Day Attendance Notification', html)
 }
@@ -176,7 +176,7 @@ export const sendEarlyCheckoutEmail = async (employee, record, diffMin) => {
     name: employee.name,
     date: record.date,
     actualOut: record.checkOut,
-    expectedOut: '18:30',
+    expectedOut: '19:00',
     diffMin,
     status: record.status
   })

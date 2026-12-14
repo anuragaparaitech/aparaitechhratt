@@ -95,11 +95,6 @@ export const getAttendanceRecords = async (req, res) => {
       const lower = email.toLowerCase()
       if (lower === 'sanikapanaskar19@gmail.com' || lower === 'sanikapanskar19@gmail.com') {
         query.employeeEmail = { $in: ['sanikapanaskar19@gmail.com', 'sanikapanskar19@gmail.com'] }
-      } else if (lower === 'rajputaashu204@gmail.com') {
-        query.$or = [
-          { employeeEmail: 'rajputaashu204@gmail.com' },
-          { employeeId: { $in: ['AP7096', '7096'] } }
-        ]
       } else {
         query.employeeEmail = lower
       }
@@ -128,7 +123,7 @@ export const getAttendanceRecords = async (req, res) => {
 
 export const checkIn = async (req, res) => {
   const { email, checkInTime, latitude, longitude } = req.body
-  const today = new Date().toISOString().split('T')[0]
+  const today = getKolkataTimeDetails().dateStr
   
   try {
     const employee = await findEmployeeByIdentifier(email)
@@ -159,51 +154,11 @@ export const checkIn = async (req, res) => {
       }
     }
     
-    const isAshvini = employee.email?.toLowerCase() === 'rajputaashu204@gmail.com' ||
-      String(employee.empId) === 'AP7096' ||
-      String(employee.empId) === '7096' ||
-      (employee.name && employee.name.toLowerCase().includes('ashvini'))
-
-    const isDev = employee.department === 'Development' || 
-      employee.department === 'Software Development' || 
-      (employee.department || '').toLowerCase().includes('software') ||
-      employee.role === 'developer' || 
-      employee.shift === 'shift_1' ||
-      isAshvini
-
-    const isBda = !isAshvini && !isDev && (employee.department === 'BDA' || employee.shift === 'shift_2' || employee.shift === 'shift_3')
-
+    // Unified BDA + Development Shift (10:00 AM - 07:00 PM | Max Login: 10:15 AM)
+    // Morning 10:00 AM - 01:00 PM: Software Development | Afternoon 02:00 PM - 07:00 PM: BDA (₹6,000 Product)
     let chosenShift = req.body.shift
-
-    if (isAshvini) {
-      // Ashvini has dual-shift timings: Shift 1: Software Developer (07:00 AM - 11:00 AM) and Shift 2: BDA Phase 2 (11:00 AM - 05:00 PM)
-      if (!chosenShift) {
-        const [h, m] = (checkInTime || '08:00').split(':').map(Number)
-        const currentMin = (h || 0) * 60 + (m || 0)
-        chosenShift = currentMin < (11 * 60) ? 'shift_1' : 'shift_2'
-      }
-    } else if (isBda) {
-      // BDA can attend either Shift 2 or Shift 3, but NEVER Shift 1
-      if (chosenShift === 'shift_1') {
-        return res.status(400).json({
-          message: 'BDA team members are not permitted to attend Shift 1 (07:00 AM - 11:00 AM). You may attend Shift 2 (11:00 AM - 05:00 PM) or Shift 3 (05:00 PM - 11:00 PM).'
-        })
-      }
-      if (!chosenShift || (chosenShift !== 'shift_2' && chosenShift !== 'shift_3')) {
-        // Auto-assign based on check-in time: if 16:30 or later, default to Shift 3, otherwise Shift 2
-        const [h, m] = (checkInTime || '11:00').split(':').map(Number)
-        const currentMin = (h || 0) * 60 + (m || 0)
-        chosenShift = currentMin >= (16 * 60 + 30) ? 'shift_3' : (employee.shift === 'shift_3' ? 'shift_3' : 'shift_2')
-      }
-    } else if (isDev) {
-      if (chosenShift && chosenShift !== 'shift_1') {
-        return res.status(400).json({
-          message: 'Software Developers must attend Shift 1 (07:00 AM - 11:00 AM).'
-        })
-      }
-      chosenShift = 'shift_1'
-    } else {
-      chosenShift = chosenShift || employee.shift || 'shift_1'
+    if (!chosenShift || !SHIFTS[chosenShift]) {
+      chosenShift = (employee.shift && SHIFTS[employee.shift]) ? employee.shift : 'shift_1'
     }
 
     const assignedShift = chosenShift
@@ -214,25 +169,16 @@ export const checkIn = async (req, res) => {
     if (existingSession) {
       return res.status(400).json({ message: 'Employee is already checked in' })
     }
-    
-    // Check if employee has already completed attendance for today (or for this shift if dual-shift/Ashvini)
-    const completedAttendanceQuery = { employeeEmail: { $in: emailAliases }, date: today }
-    if (isAshvini) {
-      completedAttendanceQuery.shift = assignedShift
-    }
-    const completedAttendance = await Attendance.findOne(completedAttendanceQuery)
+
+    // Check if employee has already completed attendance for today
+    const completedAttendance = await Attendance.findOne({ employeeEmail: { $in: emailAliases }, date: today })
     if (completedAttendance && completedAttendance.status !== 'pending' && completedAttendance.checkOut) {
       return res.status(400).json({
-        message: isAshvini
-          ? `Attendance already completed for ${assignedShift === 'shift_1' ? 'Shift 1 (07:00 AM - 11:00 AM)' : 'Shift 2 (11:00 AM - 05:00 PM)'} today`
-          : 'Attendance already completed for today'
+        message: 'Attendance already completed for today'
       })
     }
 
-    let assignedDept = employee.department || 'Software Development & BDA'
-    if (isAshvini) {
-      assignedDept = assignedShift === 'shift_2' ? 'BDA' : 'Software Development'
-    }
+    const assignedDept = employee.department || 'BDA + Development'
     
     const session = new ActiveSession({
       employeeEmail: employee.email,
@@ -303,7 +249,7 @@ export const checkIn = async (req, res) => {
 
 export const checkOut = async (req, res) => {
   const { email, checkOutTime, latitude, longitude } = req.body
-  const today = new Date().toISOString().split('T')[0]
+  const today = getKolkataTimeDetails().dateStr
   
   try {
     const employee = await findEmployeeByIdentifier(email)
@@ -462,8 +408,7 @@ export const manualMark = async (req, res) => {
       return res.status(404).json({ message: 'Employee not found' })
     }
 
-    const isAshvini = employee.email.toLowerCase() === 'rajputaashu204@gmail.com' || (employee.name && employee.name.toLowerCase().includes('ashvini'))
-    const assignedShift = shift || employee.shift || ((employee.department === 'Development' || employee.department === 'Software Development') ? 'shift_1' : 'shift_2')
+    const assignedShift = (shift && SHIFTS[shift]) ? shift : ((employee.shift && SHIFTS[employee.shift]) ? employee.shift : 'shift_1')
     
     // When Admin enters attendance, DO NOT mark half-day automatically.
     // If admin explicitly specified a status (e.g. 'holiday', 'worked-on-holiday', 'half-day'), honor it.
@@ -495,9 +440,6 @@ export const manualMark = async (req, res) => {
     const finalCheckOut = checkOut || ''
     
     const query = { employeeEmail: email.toLowerCase(), date }
-    if (isAshvini && assignedShift) {
-      query.shift = assignedShift
-    }
     let record = await Attendance.findOne(query)
     
     if (record) {
@@ -577,7 +519,7 @@ export const manualMark = async (req, res) => {
 
     
     // Manage active session if manual override is for today
-    const today = new Date().toISOString().split('T')[0]
+    const today = getKolkataTimeDetails().dateStr
     if (date === today) {
       if (checkIn && !checkOut) {
         let session = await ActiveSession.findOne({ employeeEmail: email.toLowerCase(), date: today })
@@ -588,10 +530,12 @@ export const manualMark = async (req, res) => {
             name: employee.name,
             department: employee.department,
             checkInTime: checkIn,
+            shift: assignedShift,
             date: today
           })
         } else {
           session.checkInTime = checkIn
+          session.shift = assignedShift
         }
         await session.save()
       } else {

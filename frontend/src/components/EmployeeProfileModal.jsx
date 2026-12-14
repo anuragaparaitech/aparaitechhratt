@@ -808,12 +808,13 @@ function EmployeeProfileModal({ isOpen, onClose, employee, isAdmin = false, show
                           required
                           style={{ margin: '4px 0 0', width: '100%', height: '42px' }}
                         >
+                          <option value="BDA + Development">BDA + Development</option>
                           <option value="Development">Development</option>
                           <option value="Software Development">Software Development</option>
+                          <option value="BDA">BDA</option>
                           <option value="Design">Design</option>
                           <option value="Marketing">Marketing</option>
                           <option value="Sales">Sales</option>
-                          <option value="BDA">BDA</option>
                           <option value="HR">HR</option>
                           <option value="Finance">Finance</option>
                           <option value="Operations">Operations</option>
@@ -833,9 +834,9 @@ function EmployeeProfileModal({ isOpen, onClose, employee, isAdmin = false, show
                           required
                           style={{ margin: '4px 0 0', width: '100%', height: '42px' }}
                         >
-                          <option value="shift_1">Shift 1 (07:00 AM - 11:00 AM) • Software</option>
-                          <option value="shift_2">Shift 2 (11:00 AM - 05:00 PM) • BDA Phase 2</option>
-                          <option value="shift_3">Shift 3 (05:00 PM - 11:00 PM) • BDA Phase 2 (Evening)</option>
+                          <option value="shift_1">Shift 1: BDA + Development (10:00 AM - 07:00 PM)</option>
+                          <option value="shift_2">Shift 2: Afternoon BDA Track (10:00 AM - 07:00 PM)</option>
+                          <option value="shift_3">Shift 3: Morning Dev Track (10:00 AM - 07:00 PM)</option>
                         </select>
                       </div>
                       <div style={{ flex: 1, minWidth: '220px' }}>
