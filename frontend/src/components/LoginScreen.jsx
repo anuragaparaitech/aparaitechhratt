@@ -119,7 +119,7 @@ function LoginScreen({ onLogin, showToast }) {
         if (matchedUser) {
           onLogin(matchedUser)
         } else {
-          onLogin({ email: faceEmail, name: res.employeeName || 'Employee', role: 'employee', department: 'BDA' })
+          onLogin({ email: faceEmail, name: res.employeeName || 'Employee', role: 'employee', department: 'BDA + Development' })
         }
       } else {
         showToast(`❌ Face recognition failed (${res.score || 0}% match). Please try PIN or password.`, '#dc2626')
@@ -293,7 +293,7 @@ function LoginScreen({ onLogin, showToast }) {
               marginBottom: '1rem'
             }}>
               <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#2dd4bf', boxShadow: '0 0 8px #2dd4bf' }} />
-              ENTERPRISE WORK PORTAL 2.0
+              APARAITECH SOFTWARE
             </div>
 
             <h1 style={{
@@ -304,13 +304,13 @@ function LoginScreen({ onLogin, showToast }) {
               letterSpacing: '-0.02em',
               marginBottom: '0.75rem'
             }}>
-              BDA + Development <br />
+              Aparaitech Software <br />
               <span style={{
                 background: 'linear-gradient(135deg, #2dd4bf 0%, #38bdf8 100%)',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent'
               }}>
-                Unified Work Portal
+                Enterprise Work Portal
               </span>
             </h1>
 
@@ -320,7 +320,7 @@ function LoginScreen({ onLogin, showToast }) {
               lineHeight: 1.65,
               marginBottom: '1.75rem'
             }}>
-              10:00 AM – 07:00 PM Schedule (Max Login 10:15 AM) • Morning Software Development (10 AM – 1 PM) &amp; Afternoon BDA ₹6,000 Product (2 PM – 7 PM).
+              IT software development, enterprise digital solutions, and secure employee operations platform. Sign in with your Aparaitech credentials to access your workspace.
             </p>
           </div>
 
