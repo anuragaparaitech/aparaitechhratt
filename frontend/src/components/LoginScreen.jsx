@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { Capacitor } from '@capacitor/core'
 import { authAPI, faceAPI, employeeAPI } from '../services/api'
 import AparaitechLogo from './AparaitechLogo'
 import WebcamCaptureModal from './WebcamCaptureModal'
@@ -733,39 +734,41 @@ function LoginScreen({ onLogin, showToast }) {
             </div>
           )}
 
-          {/* Mobile APK Download Button */}
-          <div style={{
-            marginTop: '1.25rem',
-            padding: '0.75rem 1rem',
-            borderRadius: '12px',
-            background: '#f0fdf4',
-            border: '1.5px solid #a7f3d0',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between'
-          }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <i className="fab fa-android" style={{ fontSize: '1.2rem', color: '#10b981' }}></i>
-              <div style={{ fontSize: '0.78rem', fontWeight: '800', color: '#065f46' }}>
-                Aparaitech Mobile App APK
+          {/* Mobile APK Download Button (hidden when already inside native APK) */}
+          {!Capacitor.isNativePlatform() && (
+            <div style={{
+              marginTop: '1.25rem',
+              padding: '0.75rem 1rem',
+              borderRadius: '12px',
+              background: '#f0fdf4',
+              border: '1.5px solid #a7f3d0',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between'
+            }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <i className="fab fa-android" style={{ fontSize: '1.2rem', color: '#10b981' }}></i>
+                <div style={{ fontSize: '0.78rem', fontWeight: '800', color: '#065f46' }}>
+                  Aparaitech Mobile App APK
+                </div>
               </div>
+              <a
+                href="/aparaitech-hrms.apk"
+                download="Aparaitech-HRMS.apk"
+                style={{
+                  textDecoration: 'none',
+                  background: '#059669',
+                  color: '#ffffff',
+                  padding: '6px 12px',
+                  borderRadius: '8px',
+                  fontSize: '0.75rem',
+                  fontWeight: '700'
+                }}
+              >
+                Install APK
+              </a>
             </div>
-            <a
-              href="/aparaitech-hrms.apk"
-              download="Aparaitech-HRMS.apk"
-              style={{
-                textDecoration: 'none',
-                background: '#059669',
-                color: '#ffffff',
-                padding: '6px 12px',
-                borderRadius: '8px',
-                fontSize: '0.75rem',
-                fontWeight: '700'
-              }}
-            >
-              Install APK
-            </a>
-          </div>
+          )}
         </div>
       </div>
 

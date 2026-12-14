@@ -127,14 +127,19 @@ function FaceVerificationModal({
 
   // ── Lifecycle: open / close ─────────────────────────────────────────────────
   useEffect(() => {
+    let cancelled = false
     if (isOpen) {
-      log('Modal opened — starting camera immediately')
+      log('Modal opened — starting camera first, then GPS (avoids WebView permission race)')
       setRetryCount(0)
-      startCameraThenLoad()
-
-      // Fetch Geofence GPS location
       setGpsData({ loading: true, coords: null, error: null, distance: null, isWithin: null, message: '' })
-      getCurrentGpsLocation(8000).then(res => {
+
+      const initVerificationFlow = async () => {
+        await startCameraThenLoad()
+        if (cancelled) return
+
+        const res = await getCurrentGpsLocation(8000)
+        if (cancelled) return
+
         if (res.success) {
           setGpsData({
             loading: false,
@@ -156,11 +161,14 @@ function FaceVerificationModal({
           })
           log(`GPS acquisition error: ${res.error}`)
         }
-      })
+      }
+
+      initVerificationFlow()
     } else {
       fullReset()
     }
     return () => {
+      cancelled = true
       stopStream()
     }
   }, [isOpen]) // eslint-disable-line react-hooks/exhaustive-deps

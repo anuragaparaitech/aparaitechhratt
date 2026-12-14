@@ -78,15 +78,18 @@
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
     <script>
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', function() {
-          navigator.serviceWorker.register('/sw.js').then(function(reg) {
-            reg.update();
-          }).catch(function(err) {
-            console.log('SW registration error:', err);
+      (function() {
+        var isCapacitorNative = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+        if ('serviceWorker' in navigator && !isCapacitorNative) {
+          window.addEventListener('load', function() {
+            navigator.serviceWorker.register('/sw.js').then(function(reg) {
+              reg.update();
+            }).catch(function(err) {
+              console.log('SW registration error:', err);
+            });
           });
-        });
-      }
+        }
+      })();
     </script>
 </body>
 </html>
