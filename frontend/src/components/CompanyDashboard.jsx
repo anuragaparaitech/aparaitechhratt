@@ -108,7 +108,7 @@ function CompanyDashboard({ currentUser, onNavigate, showToast, unreadMessagesCo
     <div className="company-dashboard" style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       
       {/* ── 1. WELCOME HERO BANNER ───────────────────────────────────────────── */}
-      <div style={{
+      <div className="ui-3d-hero" style={{
         background: 'linear-gradient(135deg, #0a192f 0%, #1e3a8a 50%, #2563eb 100%)',
         borderRadius: '24px',
         padding: '2rem 2.25rem',
@@ -118,10 +118,13 @@ function CompanyDashboard({ currentUser, onNavigate, showToast, unreadMessagesCo
         alignItems: 'center',
         flexWrap: 'wrap',
         gap: '1.5rem',
-        boxShadow: '0 20px 35px -10px rgba(10, 25, 47, 0.3)',
-        border: '1px solid rgba(255, 255, 255, 0.1)'
+        boxShadow: '0 22px 45px -10px rgba(10, 25, 47, 0.42)',
+        border: '1px solid rgba(255, 255, 255, 0.14)',
+        position: 'relative',
+        overflow: 'hidden'
       }}>
-        <div>
+        <div className="ui-3d-orb" style={{ position: 'absolute', right: '-45px', top: '-45px', width: '240px', height: '240px', background: 'radial-gradient(circle, rgba(56, 189, 248, 0.24) 0%, transparent 70%)', borderRadius: '50%', pointerEvents: 'none', zIndex: 0 }} />
+        <div style={{ position: 'relative', zIndex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '8px' }}>
             <span style={{
               background: 'rgba(255, 255, 255, 0.15)',

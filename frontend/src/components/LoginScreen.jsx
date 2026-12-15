@@ -208,29 +208,32 @@ function LoginScreen({ onLogin, showToast }) {
       padding: 'calc(env(safe-area-inset-top, 0px) + 1.25rem) 1.25rem calc(env(safe-area-inset-bottom, 0px) + 1.25rem) 1.25rem',
       position: 'relative',
       overflow: 'hidden',
+      perspective: '1400px',
       fontFamily: "'Inter', sans-serif"
     }}>
-      {/* Background Glowing Ambient Orbs */}
-      <div style={{
+      {/* Background Glowing Ambient 3D Orbs & Gyro Rings */}
+      <div className="ui-3d-orb" style={{
         position: 'absolute',
         top: '-15%',
         right: '-10%',
         width: '550px',
         height: '550px',
-        background: 'radial-gradient(circle, rgba(13, 148, 136, 0.22) 0%, transparent 70%)',
+        background: 'radial-gradient(circle, rgba(13, 148, 136, 0.24) 0%, transparent 70%)',
         pointerEvents: 'none',
         borderRadius: '50%'
       }} />
-      <div style={{
+      <div className="ui-3d-orb" style={{
         position: 'absolute',
         bottom: '-15%',
         left: '-10%',
         width: '500px',
         height: '500px',
-        background: 'radial-gradient(circle, rgba(37, 99, 235, 0.18) 0%, transparent 70%)',
+        background: 'radial-gradient(circle, rgba(37, 99, 235, 0.2) 0%, transparent 70%)',
         pointerEvents: 'none',
         borderRadius: '50%'
       }} />
+      <div className="ui-3d-gyro-1" aria-hidden="true" />
+      <div className="ui-3d-gyro-2" aria-hidden="true" />
 
       {/* Main Container */}
       <div

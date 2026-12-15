@@ -33,6 +33,7 @@ import NotificationBanner from './components/NotificationBanner'
 import { popNotification, requestNotificationPermission } from './services/notificationService'
 import { leadsAPI, taskAPI } from './services/api'
 import { useAutoRefresh, SYNC_EVENTS } from './utils/realtimeSync'
+import { initGlobal3DEffects } from './utils/ui3dEngine'
 
 // ── Admin sidebar nav definition (BDA / Executive) ──────────────────────────
 const ADMIN_NAV = [
@@ -190,6 +191,9 @@ function App() {
   const showToast = (message, bg = '#1e293b') => {
     setToast({ message, bg })
   }
+
+  // Initialize Global 3D Interactive Physics, Tilt & Specular Glare Engine
+  useEffect(() => initGlobal3DEffects(), [])
 
   const isManagerOrAdmin = currentUser?.role === 'admin' || currentUser?.role === 'manager' || currentUser?.role === 'hr' || currentUser?.email?.toLowerCase() === 'anunand2004@gmail.com' || String(currentUser?.empId) === '7017' || String(currentUser?.empId) === 'AP7017'
 
@@ -530,29 +534,6 @@ function App() {
                   >
                     <i className="fas fa-laptop-code"></i>
                     Software
-                  </button>
-                  <button
-                    onClick={() => handleTogglePortal('bda')}
-                    style={{
-                      flex: 1,
-                      padding: '8px 8px',
-                      borderRadius: '10px',
-                      border: 'none',
-                      fontSize: '0.74rem',
-                      fontWeight: '700',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '5px',
-                      background: portalMode === 'bda' ? 'linear-gradient(135deg, #059669, #047857)' : 'transparent',
-                      color: portalMode === 'bda' ? '#ffffff' : '#64748b',
-                      boxShadow: portalMode === 'bda' ? '0 2px 8px rgba(5,150,105,0.3)' : 'none',
-                      transition: 'all 0.2s ease'
-                    }}
-                  >
-                    <i className="fas fa-headset"></i>
-                    BDA
                   </button>
                   {(currentUser?.role === 'admin' || currentUser?.role === 'hr' || currentUser?.email === 'anunand2004@gmail.com') && (
                     <button

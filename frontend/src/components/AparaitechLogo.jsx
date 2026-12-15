@@ -21,7 +21,9 @@ export default function AparaitechLogo({
           alignItems: 'center',
           justifyContent: 'center',
           position: 'relative',
-          gap: showText ? '6px' : '0'
+          gap: showText ? '6px' : '0',
+          perspective: '900px',
+          transformStyle: 'preserve-3d'
         }}
       >
         <div style={{
@@ -31,9 +33,10 @@ export default function AparaitechLogo({
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
+          transformStyle: 'preserve-3d',
           borderRadius: variant === 'badge' ? '50%' : '18px',
           background: variant === 'badge' ? 'radial-gradient(circle at 30% 30%, #ffffff, #e2e8f0 70%, #cbd5e1 100%)' : 'transparent',
-          boxShadow: variant === 'badge' ? '0 10px 25px -5px rgba(0,0,0,0.15), inset 0 2px 4px rgba(255,255,255,0.8)' : 'none',
+          boxShadow: variant === 'badge' ? '0 14px 30px -6px rgba(13,148,136,0.32), 0 4px 0 rgba(148,163,184,0.45), inset 0 2px 5px rgba(255,255,255,0.92)' : 'none',
           padding: variant === 'badge' ? `${Math.round(size * 0.08)}px` : '0'
         }}>
           <img
@@ -44,10 +47,11 @@ export default function AparaitechLogo({
               width: '100%',
               height: '100%',
               objectFit: 'contain',
+              transform: 'translateZ(10px)',
               filter: animate
-                ? 'drop-shadow(0 10px 20px rgba(13, 148, 136, 0.45))'
-                : 'drop-shadow(0 6px 12px rgba(13, 148, 136, 0.3))',
-              transition: 'transform 0.3s ease'
+                ? 'drop-shadow(0 12px 22px rgba(13, 148, 136, 0.5))'
+                : 'drop-shadow(0 8px 14px rgba(13, 148, 136, 0.35))',
+              transition: 'transform 0.35s cubic-bezier(0.22, 1, 0.36, 1)'
             }}
           />
         </div>

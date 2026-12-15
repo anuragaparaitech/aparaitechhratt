@@ -72,7 +72,7 @@ function SoftwareDashboard({ currentUser, onNavigate, showToast, onOpenProfile, 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', width: '100%' }}>
       {/* 1. Executive Welcome & Shift Status Banner */}
-      <div style={{
+      <div className="ui-3d-hero" style={{
         background: 'linear-gradient(135deg, #0a192f 0%, #1e3a8a 50%, #0369a1 100%)',
         borderRadius: '24px',
         padding: '2rem 2.25rem',
@@ -82,13 +82,13 @@ function SoftwareDashboard({ currentUser, onNavigate, showToast, onOpenProfile, 
         alignItems: 'center',
         flexWrap: 'wrap',
         gap: '1.25rem',
-        boxShadow: '0 15px 35px -5px rgba(10, 25, 47, 0.35)',
-        border: '1px solid rgba(255, 255, 255, 0.1)',
+        boxShadow: '0 22px 45px -8px rgba(10, 25, 47, 0.42)',
+        border: '1px solid rgba(255, 255, 255, 0.14)',
         position: 'relative',
         overflow: 'hidden'
       }}>
         {/* Ambient glow */}
-        <div style={{ position: 'absolute', right: '-50px', top: '-50px', width: '250px', height: '250px', background: 'radial-gradient(circle, rgba(56, 189, 248, 0.25) 0%, transparent 70%)', pointerEvents: 'none' }} />
+        <div className="ui-3d-orb" style={{ position: 'absolute', right: '-50px', top: '-50px', width: '250px', height: '250px', background: 'radial-gradient(circle, rgba(56, 189, 248, 0.28) 0%, transparent 70%)', borderRadius: '50%', pointerEvents: 'none' }} />
 
         <div style={{ zIndex: 1, maxWidth: '650px' }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '4px 12px', background: 'rgba(56, 189, 248, 0.15)', borderRadius: '999px', fontSize: '0.75rem', fontWeight: '800', color: '#38bdf8', marginBottom: '10px' }}>

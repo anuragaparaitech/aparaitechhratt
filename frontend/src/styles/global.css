@@ -1032,7 +1032,489 @@ select.auth-input {
     max-width: 440px !important;
     border-radius: 20px !important;
     margin: 0 auto !important;
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4) !important;
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45) !important;
+  }
+}
+
+/* ==========================================================================
+   3D SPATIAL DEPTH, TACTILE EXTRUSION & MOTION DESIGN SYSTEM
+   ========================================================================== */
+
+:root {
+  --ease-3d: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* 1. Atmospheric Multi-Layered Backdrop */
+body {
+  background:
+    radial-gradient(circle at 12% 10%, rgba(14, 165, 233, 0.08) 0%, transparent 42%),
+    radial-gradient(circle at 88% 18%, rgba(13, 148, 136, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 50% 92%, rgba(37, 99, 235, 0.06) 0%, transparent 45%),
+    #f4f7fb;
+  background-attachment: fixed;
+}
+
+/* 2. Keyframe Library for 3D Entrances, Floating Icons & Specular Sheen */
+@keyframes ui3dCardRise {
+  0% {
+    opacity: 0;
+    transform: perspective(1100px) rotateX(8deg) translateY(18px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1100px) rotateX(0deg) translateY(0) scale(1);
+  }
+}
+
+@keyframes ui3dModalSwing {
+  0% {
+    opacity: 0;
+    transform: perspective(1200px) rotateX(-11deg) translateY(24px) scale(0.92);
+  }
+  65% {
+    opacity: 1;
+    transform: perspective(1200px) rotateX(1.5deg) translateY(-2px) scale(1.008);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(1200px) rotateX(0deg) translateY(0) scale(1);
+  }
+}
+
+@keyframes ui3dFloat {
+  0%, 100% {
+    transform: translateY(0px) translateZ(0px);
+  }
+  50% {
+    transform: translateY(-4px) translateZ(8px);
+  }
+}
+
+@keyframes ui3dOrbDrift {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0px) scale(1);
+  }
+  33% {
+    transform: translate3d(18px, -14px, 0px) scale(1.05);
+  }
+  66% {
+    transform: translate3d(-14px, 16px, 0px) scale(0.96);
+  }
+}
+
+@keyframes ui3dGyroSpin {
+  0% {
+    transform: rotateX(64deg) rotateY(18deg) rotateZ(0deg);
+  }
+  100% {
+    transform: rotateX(64deg) rotateY(18deg) rotateZ(360deg);
+  }
+}
+
+@keyframes ui3dGyroSpinAlt {
+  0% {
+    transform: rotateX(58deg) rotateY(-24deg) rotateZ(360deg);
+  }
+  100% {
+    transform: rotateX(58deg) rotateY(-24deg) rotateZ(0deg);
+  }
+}
+
+@keyframes ui3dBadgeGlow {
+  0%, 100% {
+    box-shadow: 0 2px 6px rgba(34, 197, 94, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  }
+  50% {
+    box-shadow: 0 4px 14px rgba(34, 197, 94, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  }
+}
+
+@keyframes ui3dToastPop {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) perspective(800px) rotateX(-18deg) translateY(20px) scale(0.9);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(-50%) perspective(800px) rotateX(0deg) translateY(0) scale(1);
+  }
+}
+
+/* 3. 3D Floating Navbar & Desktop Sidebar Cards */
+.navbar {
+  position: relative;
+  box-shadow:
+    0 12px 30px -8px rgba(7, 16, 30, 0.42),
+    0 3px 0 0 rgba(15, 23, 42, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+.sidebar-card {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%) !important;
+  border: 1px solid rgba(226, 232, 240, 0.95) !important;
+  box-shadow:
+    0 18px 36px -14px rgba(15, 23, 42, 0.12),
+    0 5px 0 0 rgba(226, 232, 240, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+  transform-style: preserve-3d;
+  animation: ui3dCardRise 0.45s var(--ease-3d) both;
+}
+
+.sidebar-nav-btn {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.24s var(--ease-3d), box-shadow 0.24s var(--ease-3d), background 0.24s ease, color 0.24s ease !important;
+}
+
+.sidebar-nav-btn:hover {
+  background: linear-gradient(135deg, #f8fafc, #eff6ff) !important;
+  color: #1e5a7a !important;
+  transform: translateX(4px) translateY(-1px);
+  box-shadow:
+    0 4px 10px -2px rgba(30, 90, 122, 0.14),
+    0 2px 0 0 rgba(203, 213, 225, 0.65),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.sidebar-nav-btn.active {
+  box-shadow:
+    0 8px 18px -4px rgba(15, 43, 61, 0.36),
+    0 3px 0 0 #091d2b,
+    inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+  transform: translateY(-1px);
+}
+
+.sidebar-nav-btn.active:hover {
+  transform: translateY(-2px);
+  opacity: 0.98;
+}
+
+.sidebar-nav-btn:active {
+  transform: translateY(2px) scale(0.985) !important;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.18) !important;
+}
+
+/* 4. 3D Elevated KPI Stat Cards, Tiles & Section Panels */
+.stat-card,
+.ui-3d-tile {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform, box-shadow;
+  border: 1px solid rgba(226, 232, 240, 0.95) !important;
+  box-shadow:
+    0 12px 24px -8px rgba(15, 23, 42, 0.1),
+    0 4px 0 0 rgba(226, 232, 240, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  transition:
+    transform 0.28s var(--ease-3d),
+    box-shadow 0.28s var(--ease-3d),
+    border-color 0.25s ease !important;
+  animation: ui3dCardRise 0.42s var(--ease-3d) backwards;
+}
+
+.stat-card::before,
+.ui-3d-tile::before,
+.ui-3d-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 20%),
+    rgba(255, 255, 255, 0.28),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.stat-card:hover::before,
+.ui-3d-tile:hover::before,
+.ui-3d-hero:hover::before,
+.ui-3d-tilting::before {
+  opacity: 1;
+}
+
+.stat-card:hover,
+.ui-3d-tile:hover {
+  transform: perspective(1000px) rotateX(var(--rx, 2deg)) rotateY(var(--ry, -2deg)) translateY(-5px) scale(1.012);
+  box-shadow:
+    0 22px 36px -10px rgba(15, 23, 42, 0.16),
+    0 6px 0 0 rgba(203, 213, 225, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 1) !important;
+  border-color: rgba(56, 189, 248, 0.45) !important;
+}
+
+.stat-card:active,
+.ui-3d-tile:active {
+  transform: perspective(1000px) translateY(1px) scale(0.99);
+}
+
+.stat-card .icon,
+.ui-3d-tile i {
+  display: inline-block;
+  transition: transform 0.35s var(--ease-spring), filter 0.3s ease;
+}
+
+.stat-card:hover .icon,
+.ui-3d-tile:hover i {
+  transform: translateY(-3px) rotateY(16deg) scale(1.14);
+  filter: drop-shadow(0 6px 10px rgba(37, 99, 235, 0.24));
+}
+
+.stat-card .value {
+  text-shadow: 0 2px 6px rgba(37, 99, 235, 0.12);
+}
+
+.section-card,
+.ui-3d-panel {
+  position: relative;
+  border: 1px solid rgba(226, 232, 240, 0.95) !important;
+  box-shadow:
+    0 16px 34px -12px rgba(15, 23, 42, 0.1),
+    0 4px 0 0 rgba(226, 232, 240, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.92);
+  transition: box-shadow 0.3s var(--ease-3d), border-color 0.3s ease;
+  animation: ui3dCardRise 0.45s var(--ease-3d) backwards;
+}
+
+.section-card:hover,
+.ui-3d-panel:hover {
+  box-shadow:
+    0 22px 42px -14px rgba(15, 23, 42, 0.14),
+    0 5px 0 0 rgba(203, 213, 225, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+/* 5. Hero Banners with Perspective Tilt, Layered Rim & Depth */
+.today-card,
+.ui-3d-hero {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform, box-shadow;
+  box-shadow:
+    0 24px 48px -12px rgba(10, 25, 47, 0.42),
+    0 6px 0 0 rgba(15, 23, 42, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+  transition: transform 0.32s var(--ease-3d), box-shadow 0.32s var(--ease-3d) !important;
+  animation: ui3dCardRise 0.48s var(--ease-3d) backwards;
+}
+
+.today-card:hover,
+.ui-3d-hero:hover {
+  transform: perspective(1200px) rotateX(var(--rx, 1.2deg)) rotateY(var(--ry, -1.2deg)) translateY(-4px);
+  box-shadow:
+    0 32px 60px -14px rgba(10, 25, 47, 0.5),
+    0 8px 0 0 rgba(15, 23, 42, 0.32),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+}
+
+.login-card-container,
+.auth-card {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform 0.32s var(--ease-3d), box-shadow 0.32s var(--ease-3d);
+  box-shadow:
+    0 35px 70px -15px rgba(0, 0, 0, 0.58),
+    0 8px 0 0 rgba(15, 23, 42, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2) !important;
+  animation: ui3dModalSwing 0.55s var(--ease-3d) backwards;
+}
+
+.login-card-container:hover {
+  transform: perspective(1400px) rotateX(var(--rx, 0.8deg)) rotateY(var(--ry, -0.8deg)) translateY(-3px);
+}
+
+/* 6. Tactile 3D Extruded Push-Down Buttons */
+.g-button,
+.btn-checkin,
+.btn-checkout,
+.auth-btn,
+.mark-btn,
+.logout-btn,
+.ui-3d-btn {
+  position: relative;
+  overflow: hidden;
+  transform: translateY(0);
+  transition:
+    transform 0.18s var(--ease-3d),
+    box-shadow 0.18s var(--ease-3d),
+    filter 0.2s ease !important;
+  box-shadow:
+    0 4px 0 0 rgba(15, 23, 42, 0.18),
+    0 8px 16px -4px rgba(15, 23, 42, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.32);
+}
+
+.g-button::after,
+.btn-checkin::after,
+.btn-checkout::after,
+.auth-btn::after,
+.ui-3d-btn::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 65%;
+  height: 100%;
+  background: linear-gradient(105deg, transparent 20%, rgba(255, 255, 255, 0.28) 50%, transparent 80%);
+  transform: skewX(-18deg);
+  transition: left 0.55s var(--ease-3d);
+  pointer-events: none;
+}
+
+.g-button:hover::after,
+.btn-checkin:hover:not(:disabled)::after,
+.btn-checkout:hover:not(:disabled)::after,
+.auth-btn:hover::after,
+.ui-3d-btn:hover:not(:disabled)::after {
+  left: 145%;
+}
+
+.g-button:hover,
+.btn-checkin:hover:not(:disabled),
+.btn-checkout:hover:not(:disabled),
+.auth-btn:hover,
+.mark-btn:hover,
+.logout-btn:hover,
+.ui-3d-btn:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    0 6px 0 0 rgba(15, 23, 42, 0.2),
+    0 14px 22px -6px rgba(37, 99, 235, 0.26),
+    inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
+
+.g-button:active,
+.btn-checkin:active:not(:disabled),
+.btn-checkout:active:not(:disabled),
+.auth-btn:active,
+.mark-btn:active,
+.logout-btn:active,
+.ui-3d-btn:active:not(:disabled) {
+  transform: translateY(3px) scale(0.985) !important;
+  box-shadow:
+    0 1px 0 0 rgba(15, 23, 42, 0.22),
+    0 3px 6px rgba(15, 23, 42, 0.14) !important;
+}
+
+/* Keep small nav pill buttons balanced without clipping */
+.ui-3d-btn.sidebar-nav-btn::after {
+  display: none;
+}
+
+/* 7. Glossy 3D Status Pills, Live Badge & Data Rows */
+.status-badge {
+  box-shadow:
+    0 2px 5px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  transition: transform 0.2s var(--ease-spring);
+}
+
+.status-badge:hover {
+  transform: translateY(-1px) scale(1.04);
+}
+
+.live-badge {
+  animation: pulse 2s infinite, ui3dBadgeGlow 2s infinite;
+}
+
+.data-table tbody tr {
+  transition: transform 0.2s var(--ease-3d), box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.data-table tbody tr:hover {
+  background: linear-gradient(90deg, #f8fafc 0%, #eff6ff 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px -4px rgba(37, 99, 235, 0.12);
+}
+
+/* 8. 3D Perspective Modals, Drawers, Bottom Bar & Toast */
+.modal-content {
+  border: 1px solid rgba(255, 255, 255, 0.65) !important;
+  box-shadow:
+    0 35px 70px -15px rgba(10, 25, 47, 0.42),
+    0 8px 0 0 rgba(226, 232, 240, 0.7),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+  animation: ui3dModalSwing 0.28s var(--ease-3d) both !important;
+}
+
+.mobile-drawer {
+  box-shadow:
+    16px 0 40px rgba(10, 25, 47, 0.35),
+    inset -1px 0 0 rgba(255, 255, 255, 0.5) !important;
+}
+
+.bottom-nav-bar {
+  box-shadow:
+    0 -10px 30px rgba(15, 23, 42, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+
+.bottom-nav-item.active {
+  background: linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(56, 189, 248, 0.12));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 3px 8px rgba(37, 99, 235, 0.14);
+}
+
+.bottom-nav-item.active i {
+  transform: translateY(-2px) scale(1.12);
+  filter: drop-shadow(0 4px 8px rgba(37, 99, 235, 0.35));
+}
+
+.toast {
+  animation: ui3dToastPop 0.32s var(--ease-spring) forwards !important;
+  box-shadow:
+    0 24px 44px -10px rgba(0, 0, 0, 0.4),
+    0 4px 0 0 rgba(15, 23, 42, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+/* 9. 3D Logo Float & Interactive Gyroscope */
+.aparaitech-logo-wrapper,
+.aparaitech-cube-wrapper {
+  transform-style: preserve-3d;
+  perspective: 800px;
+  transition: transform 0.4s var(--ease-spring);
+}
+
+.aparaitech-logo-wrapper.cube-pulse,
+.aparaitech-cube-wrapper.cube-pulse {
+  animation: ui3dFloat 3.6s ease-in-out infinite;
+}
+
+.aparaitech-logo-wrapper:hover,
+.aparaitech-cube-wrapper:hover {
+  transform: perspective(700px) rotateY(16deg) rotateX(8deg) scale(1.06);
+}
+
+.ui-3d-orb {
+  animation: ui3dOrbDrift 10s ease-in-out infinite;
+}
+
+.ui-3d-gyro-1 {
+  animation: ui3dGyroSpin 11s linear infinite;
+  transform-style: preserve-3d;
+}
+
+.ui-3d-gyro-2 {
+  animation: ui3dGyroSpinAlt 16s linear infinite;
+  transform-style: preserve-3d;
+}
+
+/* Respect user/OS reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
