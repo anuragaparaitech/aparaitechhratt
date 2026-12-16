@@ -4,6 +4,9 @@
   "description": "Backend API for Aparaitech HRMS",
   "main": "server.js",
   "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",

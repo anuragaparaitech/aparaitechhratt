@@ -79,18 +79,19 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
   const [savingInternTarget, setSavingInternTarget] = useState(false)
 
   // BDA Revenue-Based Salary Criteria & Payout States
-  const [bdaCriteriaData, setBdaCriteriaData] = useState({
-    1: { month: 1, target: 42000, targetConversions: 7, belowTargetPercent: 26, onTargetPercent: 36, excessPercent: 8, label: 'Month 1' },
-    2: { month: 2, target: 60000, targetConversions: 10, belowTargetPercent: 25, onTargetPercent: 30, excessPercent: 8, label: 'Month 2' },
-    3: { month: 3, target: 72000, targetConversions: 12, belowTargetPercent: 25, onTargetPercent: 30, excessPercent: 8, label: 'Month 3' },
-    4: { month: 4, target: 90000, targetConversions: 15, belowTargetPercent: 25, onTargetPercent: 30, excessPercent: 8, label: 'Month 4+' }
-  })
+  const EMPTY_BDA_CRITERIA = {
+    1: { month: 1, target: 0, targetConversions: 0, belowTargetPercent: 0, onTargetPercent: 0, excessPercent: 0, label: 'Month 1' },
+    2: { month: 2, target: 0, targetConversions: 0, belowTargetPercent: 0, onTargetPercent: 0, excessPercent: 0, label: 'Month 2' },
+    3: { month: 3, target: 0, targetConversions: 0, belowTargetPercent: 0, onTargetPercent: 0, excessPercent: 0, label: 'Month 3' },
+    4: { month: 4, target: 0, targetConversions: 0, belowTargetPercent: 0, onTargetPercent: 0, excessPercent: 0, label: 'Month 4+' }
+  }
+  const [bdaCriteriaData, setBdaCriteriaData] = useState(EMPTY_BDA_CRITERIA)
   const [bdaEmployees, setBdaEmployees] = useState([])
   const [savingBdaCriteria, setSavingBdaCriteria] = useState(false)
   const [updatingTenure, setUpdatingTenure] = useState({})
   const [bdaSearch, setBdaSearch] = useState('')
   const [simMonth, setSimMonth] = useState(1)
-  const [simRevenue, setSimRevenue] = useState(42000)
+  const [simRevenue, setSimRevenue] = useState(0)
 
   // View More / View Less Pagination Limits
   const [empLimit, setEmpLimit] = useState(5)
@@ -381,6 +382,12 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
   }
 
   // ── BDA SALARY CRITERIA HANDLERS ──────────────────────────────────────────
+  const toSafeNonNegNum = (val, fallback = 0) => {
+    if (val === '' || val === null || val === undefined) return fallback
+    const n = Number(val)
+    return Number.isFinite(n) && n >= 0 ? n : fallback
+  }
+
   const handleSaveBdaCriteria = async (e) => {
     if (e) e.preventDefault()
     setSavingBdaCriteria(true)
@@ -396,6 +403,27 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
       }
     } catch (err) {
       showToast(err.response?.data?.message || err.message || 'Error updating criteria', '#ef4444')
+    } finally {
+      setSavingBdaCriteria(false)
+    }
+  }
+
+  const handleResetBdaCriteria = async () => {
+    if (!window.confirm('Reset all tenure-based salary criteria (targets, conversions & percentages) to 0?')) return
+    setSavingBdaCriteria(true)
+    try {
+      const res = await analyticsAPI.updateBdaSalaryCriteria(EMPTY_BDA_CRITERIA)
+      if (res?.success) {
+        setBdaCriteriaData(res.criteria || EMPTY_BDA_CRITERIA)
+        setSimRevenue(0)
+        showToast('🔄 All tenure salary criteria & percentages reset to 0', '#0284c7')
+        const ref = await analyticsAPI.getBdaSalaryCriteria().catch(() => null)
+        if (ref?.employees) setBdaEmployees(ref.employees)
+      } else {
+        showToast(res?.message || 'Failed to reset criteria', '#ef4444')
+      }
+    } catch (err) {
+      showToast(err.response?.data?.message || err.message || 'Error resetting criteria', '#ef4444')
     } finally {
       setSavingBdaCriteria(false)
     }
@@ -435,10 +463,10 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
         `Month ${emp.tenureMonth}`,
         emp.monthlyRevenue || 0,
         emp.monthlyConversions || 0,
-        calc.isAchieved ? 'Target Achieved' : 'Below Target',
+        bd.notConfigured ? 'Criteria Reset (0)' : (calc.isAchieved ? 'Target Achieved' : 'Below Target'),
         calc.target || 0,
-        calc.isAchieved ? `${bd.onTargetPercent}%` : `${bd.belowTargetPercent}%`,
-        calc.isAchieved ? `₹${bd.excessBonus || 0} (${bd.excessPercent}%)` : '₹0',
+        bd.notConfigured ? '0%' : (calc.isAchieved ? `${bd.onTargetPercent ?? 0}%` : `${bd.belowTargetPercent ?? 0}%`),
+        calc.isAchieved ? `₹${bd.excessBonus || 0} (${bd.excessPercent ?? 0}%)` : '₹0',
         calc.salary || 0,
         bd.formula || ''
       ])
@@ -453,12 +481,30 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
   // BDA Simulator calculation helper
   const getSimulatedCalculation = (rev, month) => {
     const m = Math.min(Math.max(1, parseInt(month, 10) || 1), 4)
-    const rule = bdaCriteriaData[m] || { target: 42000, targetConversions: 7, belowTargetPercent: 26, onTargetPercent: 36, excessPercent: 8 }
-    const target = Number(rule.target) || 42000
-    const belowRate = (Number(rule.belowTargetPercent) || 26) / 100
-    const onTargetRate = (Number(rule.onTargetPercent) || 36) / 100
-    const excessRate = (Number(rule.excessPercent) || 8) / 100
+    const rule = bdaCriteriaData[m] || EMPTY_BDA_CRITERIA[m]
+    const target = toSafeNonNegNum(rule.target, 0)
+    const belowPct = toSafeNonNegNum(rule.belowTargetPercent, 0)
+    const onTargetPct = toSafeNonNegNum(rule.onTargetPercent, 0)
+    const excessPct = toSafeNonNegNum(rule.excessPercent, 0)
+    const belowRate = belowPct / 100
+    const onTargetRate = onTargetPct / 100
+    const excessRate = excessPct / 100
     const revNum = Math.max(0, Number(rev) || 0)
+
+    const hasActiveRule = target > 0 || belowPct > 0 || onTargetPct > 0 || excessPct > 0
+    if (!hasActiveRule) {
+      return {
+        isAchieved: false,
+        notConfigured: true,
+        target: 0,
+        baseSalary: 0,
+        excessRev: 0,
+        excessBonus: 0,
+        totalSalary: 0,
+        formula: 'Criteria set to 0 (pending Admin configuration)'
+      }
+    }
+
     const isAchieved = revNum >= target
 
     if (isAchieved) {
@@ -468,23 +514,25 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
       const total = baseSalary + excessBonus
       return {
         isAchieved: true,
+        notConfigured: false,
         target,
         baseSalary: Math.round(baseSalary),
         excessRev: Math.round(excessRev),
         excessBonus: Math.round(excessBonus),
         totalSalary: Math.round(total),
-        formula: `(₹${target.toLocaleString('en-IN')} × ${rule.onTargetPercent}%) + (₹${Math.round(excessRev).toLocaleString('en-IN')} × ${rule.excessPercent}%) = ₹${Math.round(total).toLocaleString('en-IN')}`
+        formula: `(₹${target.toLocaleString('en-IN')} × ${onTargetPct}%) + (₹${Math.round(excessRev).toLocaleString('en-IN')} × ${excessPct}%) = ₹${Math.round(total).toLocaleString('en-IN')}`
       }
     } else {
       const total = revNum * belowRate
       return {
         isAchieved: false,
+        notConfigured: false,
         target,
         baseSalary: 0,
         excessRev: 0,
         excessBonus: 0,
         totalSalary: Math.round(total),
-        formula: `₹${Math.round(revNum).toLocaleString('en-IN')} × ${rule.belowTargetPercent}% = ₹${Math.round(total).toLocaleString('en-IN')}`
+        formula: `₹${Math.round(revNum).toLocaleString('en-IN')} × ${belowPct}% = ₹${Math.round(total).toLocaleString('en-IN')}`
       }
     }
   }
@@ -1137,15 +1185,7 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
             gap: '12px'
           }}>
             {[1, 2, 3, 4].map(m => {
-              const rule = bdaCriteriaData[m] || {
-                month: m,
-                target: m === 1 ? 42000 : m === 2 ? 60000 : m === 3 ? 72000 : 90000,
-                targetConversions: m === 1 ? 7 : m === 2 ? 10 : m === 3 ? 12 : 15,
-                belowTargetPercent: m === 1 ? 26 : 25,
-                onTargetPercent: m === 1 ? 36 : 30,
-                excessPercent: 8,
-                label: m === 4 ? 'Month 4+' : `Month ${m}`
-              }
+              const rule = bdaCriteriaData[m] || EMPTY_BDA_CRITERIA[m]
               const targetRev = Number(rule.target) || 0
               const onPct = Number(rule.onTargetPercent) || 0
               const baseSalary = Math.round((targetRev * onPct) / 100)
@@ -1551,8 +1591,8 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
                 </span>
               </div>
               <p style={{ margin: '6px 0 0', fontSize: '0.86rem', color: '#a7f3d0', maxWidth: '850px', lineHeight: '1.45' }}>
-                Tenure-based monthly criteria for Business Development Associates.
-                <strong> Note:</strong> Criteria percentages (36%, 30%, 26%, 25%, 8%) and salary formulas are <strong>strictly hidden from employees</strong>; employees only see their monthly target numbers and progress bar.
+                Tenure-based monthly criteria for Business Development Associates (currently configurable from 0 upward).
+                <strong> Note:</strong> Criteria percentages and salary formulas are <strong>strictly hidden from employees</strong>; employees only see their monthly target numbers and progress bar.
               </p>
             </div>
 
@@ -1591,32 +1631,55 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
                   Configure targets, base rate on achievement, failure rate, and excess revenue bonus for each tenure month.
                 </p>
               </div>
-              <button
-                onClick={handleSaveBdaCriteria}
-                disabled={savingBdaCriteria}
-                style={{
-                  background: 'linear-gradient(135deg, #059669, #047857)',
-                  color: '#ffffff',
-                  fontWeight: '800',
-                  fontSize: '0.85rem',
-                  padding: '9px 20px',
-                  borderRadius: '10px',
-                  border: 'none',
-                  cursor: savingBdaCriteria ? 'not-allowed' : 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  boxShadow: '0 4px 14px rgba(5, 150, 105, 0.3)'
-                }}
-              >
-                <i className={savingBdaCriteria ? 'fas fa-spinner fa-spin' : 'fas fa-save'}></i>
-                {savingBdaCriteria ? 'Saving Criteria...' : 'Save & Update Criteria'}
-              </button>
+              <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  onClick={handleResetBdaCriteria}
+                  disabled={savingBdaCriteria}
+                  style={{
+                    background: '#fef2f2',
+                    color: '#dc2626',
+                    fontWeight: '800',
+                    fontSize: '0.82rem',
+                    padding: '9px 16px',
+                    borderRadius: '10px',
+                    border: '1px solid #fecaca',
+                    cursor: savingBdaCriteria ? 'not-allowed' : 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px'
+                  }}
+                >
+                  <i className="fas fa-undo"></i>
+                  Reset All to 0
+                </button>
+                <button
+                  onClick={handleSaveBdaCriteria}
+                  disabled={savingBdaCriteria}
+                  style={{
+                    background: 'linear-gradient(135deg, #059669, #047857)',
+                    color: '#ffffff',
+                    fontWeight: '800',
+                    fontSize: '0.85rem',
+                    padding: '9px 20px',
+                    borderRadius: '10px',
+                    border: 'none',
+                    cursor: savingBdaCriteria ? 'not-allowed' : 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    boxShadow: '0 4px 14px rgba(5, 150, 105, 0.3)'
+                  }}
+                >
+                  <i className={savingBdaCriteria ? 'fas fa-spinner fa-spin' : 'fas fa-save'}></i>
+                  {savingBdaCriteria ? 'Saving Criteria...' : 'Save & Update Criteria'}
+                </button>
+              </div>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.2rem' }}>
               {[1, 2, 3, 4].map(m => {
-                const rule = bdaCriteriaData[m] || { month: m, target: 42000, targetConversions: 7, belowTargetPercent: 26, onTargetPercent: 36, excessPercent: 8, label: `Month ${m}` }
+                const rule = bdaCriteriaData[m] || EMPTY_BDA_CRITERIA[m]
                 const targetRev = Number(rule.target) || 0
                 const onPct = Number(rule.onTargetPercent) || 0
                 const basePayout = Math.round((targetRev * onPct) / 100)
@@ -1654,12 +1717,13 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
                         <label style={{ fontSize: '0.74rem', fontWeight: '700', color: '#475569' }}>Target Revenue (₹)</label>
                         <input
                           type="number"
+                          min="0"
                           step="1000"
                           className="auth-input"
                           style={{ width: '100%', padding: '6px 10px', fontSize: '0.9rem', fontWeight: '800', color: '#064e3b', marginTop: '3px' }}
                           value={rule.target}
                           onChange={e => {
-                            const val = parseInt(e.target.value, 10) || 0
+                            const val = Math.max(0, parseInt(e.target.value, 10) || 0)
                             setBdaCriteriaData(prev => ({
                               ...prev,
                               [m]: { ...prev[m], target: val, targetConversions: Math.round(val / 6000) }
@@ -1671,12 +1735,12 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
                         <label style={{ fontSize: '0.74rem', fontWeight: '700', color: '#475569' }}>Target Convs (₹6k)</label>
                         <input
                           type="number"
-                          min="1"
+                          min="0"
                           className="auth-input"
                           style={{ width: '100%', padding: '6px 10px', fontSize: '0.9rem', fontWeight: '800', color: '#064e3b', marginTop: '3px' }}
                           value={rule.targetConversions}
                           onChange={e => {
-                            const convs = parseInt(e.target.value, 10) || 1
+                            const convs = Math.max(0, parseInt(e.target.value, 10) || 0)
                             setBdaCriteriaData(prev => ({
                               ...prev,
                               [m]: { ...prev[m], targetConversions: convs, target: convs * 6000 }
@@ -1693,12 +1757,13 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
                         </label>
                         <input
                           type="number"
+                          min="0"
                           step="0.5"
                           className="auth-input"
                           style={{ width: '100%', padding: '6px 8px', fontSize: '0.88rem', fontWeight: '800', color: '#b91c1c', marginTop: '3px' }}
                           value={rule.belowTargetPercent}
                           onChange={e => {
-                            const val = parseFloat(e.target.value) || 0
+                            const val = Math.max(0, parseFloat(e.target.value) || 0)
                             setBdaCriteriaData(prev => ({
                               ...prev,
                               [m]: { ...prev[m], belowTargetPercent: val }
@@ -1712,12 +1777,13 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
                         </label>
                         <input
                           type="number"
+                          min="0"
                           step="0.5"
                           className="auth-input"
                           style={{ width: '100%', padding: '6px 8px', fontSize: '0.88rem', fontWeight: '800', color: '#15803d', marginTop: '3px' }}
                           value={rule.onTargetPercent}
                           onChange={e => {
-                            const val = parseFloat(e.target.value) || 0
+                            const val = Math.max(0, parseFloat(e.target.value) || 0)
                             setBdaCriteriaData(prev => ({
                               ...prev,
                               [m]: { ...prev[m], onTargetPercent: val }
@@ -1731,12 +1797,13 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
                         </label>
                         <input
                           type="number"
+                          min="0"
                           step="0.5"
                           className="auth-input"
                           style={{ width: '100%', padding: '6px 8px', fontSize: '0.88rem', fontWeight: '800', color: '#1d4ed8', marginTop: '3px' }}
                           value={rule.excessPercent}
                           onChange={e => {
-                            const val = parseFloat(e.target.value) || 0
+                            const val = Math.max(0, parseFloat(e.target.value) || 0)
                             setBdaCriteriaData(prev => ({
                               ...prev,
                               [m]: { ...prev[m], excessPercent: val }
@@ -1872,10 +1939,11 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
                                   cursor: 'pointer'
                                 }}
                               >
-                                <option value="1">Month 1 (Target: ₹42k)</option>
-                                <option value="2">Month 2 (Target: ₹54k)</option>
-                                <option value="3">Month 3 (Target: ₹72k)</option>
-                                <option value="4">Month 4+ (Target: ₹90k)</option>
+                                {[1, 2, 3, 4].map(m => (
+                                  <option key={m} value={m}>
+                                    {m === 4 ? 'Month 4+' : `Month ${m}`} (Target: ₹{((bdaCriteriaData[m]?.target ?? 0)).toLocaleString('en-IN')})
+                                  </option>
+                                ))}
                               </select>
                               {isUpdating && <i className="fas fa-spinner fa-spin" style={{ color: '#0284c7' }}></i>}
                             </div>
@@ -1890,8 +1958,8 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
                           </td>
                           <td>
                             <span style={{
-                              background: calc.isAchieved ? '#dcfce7' : '#fef3c7',
-                              color: calc.isAchieved ? '#15803d' : '#b45309',
+                              background: bd.notConfigured ? '#f1f5f9' : (calc.isAchieved ? '#dcfce7' : '#fef3c7'),
+                              color: bd.notConfigured ? '#475569' : (calc.isAchieved ? '#15803d' : '#b45309'),
                               padding: '4px 10px',
                               borderRadius: '20px',
                               fontWeight: '800',
@@ -1900,7 +1968,7 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
                               alignItems: 'center',
                               gap: '4px'
                             }}>
-                              {calc.isAchieved ? '🟢 Target Achieved' : '🟠 Below Target'}
+                              {bd.notConfigured ? '⚪ Criteria 0 (Unset)' : (calc.isAchieved ? '🟢 Target Achieved' : '🟠 Below Target')}
                             </span>
                             <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '2px' }}>
                               Goal: ₹{(calc.target || 0).toLocaleString('en-IN')}
@@ -1965,10 +2033,11 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
                     onChange={e => setSimMonth(parseInt(e.target.value, 10))}
                     style={{ width: '100%', marginTop: '4px', fontWeight: '700', padding: '8px 12px' }}
                   >
-                    <option value="1">Month 1 (Target: ₹42,000 / 7 Convs)</option>
-                    <option value="2">Month 2 (Target: ₹60,000 / 10 Convs)</option>
-                    <option value="3">Month 3 (Target: ₹72,000 / 12 Convs)</option>
-                    <option value="4">Month 4+ (Target: ₹90,000 / 15 Convs)</option>
+                    {[1, 2, 3, 4].map(m => (
+                      <option key={m} value={m}>
+                        {m === 4 ? 'Month 4+' : `Month ${m}`} (Target: ₹{((bdaCriteriaData[m]?.target ?? 0)).toLocaleString('en-IN')} / {bdaCriteriaData[m]?.targetConversions ?? 0} Convs)
+                      </option>
+                    ))}
                   </select>
                 </div>
 
@@ -1976,14 +2045,15 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
                   <label style={{ fontSize: '0.78rem', fontWeight: '700', color: '#166534' }}>Enter Simulated Revenue (₹)</label>
                   <input
                     type="number"
+                    min="0"
                     step="1000"
                     className="auth-input"
                     value={simRevenue}
-                    onChange={e => setSimRevenue(parseInt(e.target.value, 10) || 0)}
+                    onChange={e => setSimRevenue(Math.max(0, parseInt(e.target.value, 10) || 0))}
                     style={{ width: '100%', marginTop: '4px', fontWeight: '800', fontSize: '1.1rem', color: '#064e3b', padding: '8px 12px' }}
                   />
                   <div style={{ display: 'flex', gap: '6px', marginTop: '6px', flexWrap: 'wrap' }}>
-                    {[30000, 42000, 54000, 60000, 72000, 90000, 120000].map(amt => (
+                    {[0, 6000, 12000, 30000, 60000, 90000, 120000].map(amt => (
                       <button
                         key={amt}
                         type="button"
@@ -1999,7 +2069,7 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
                           cursor: 'pointer'
                         }}
                       >
-                        ₹{(amt / 1000)}k
+                        {amt === 0 ? '₹0' : `₹${(amt / 1000)}k`}
                       </button>
                     ))}
                   </div>
@@ -2022,14 +2092,14 @@ function AdminPanel({ currentUser, showToast, activeSection = 'overview', onSect
                         SIMULATED PAYOUT RESULT
                       </span>
                       <span style={{
-                        background: sim.isAchieved ? '#dcfce7' : '#fef3c7',
-                        color: sim.isAchieved ? '#15803d' : '#b45309',
+                        background: sim.notConfigured ? '#f1f5f9' : (sim.isAchieved ? '#dcfce7' : '#fef3c7'),
+                        color: sim.notConfigured ? '#475569' : (sim.isAchieved ? '#15803d' : '#b45309'),
                         padding: '3px 8px',
                         borderRadius: '12px',
                         fontSize: '0.74rem',
                         fontWeight: '800'
                       }}>
-                        {sim.isAchieved ? '🟢 Target Achieved' : '🟠 Below Target'}
+                        {sim.notConfigured ? '⚪ Criteria 0 (Unset)' : (sim.isAchieved ? '🟢 Target Achieved' : '🟠 Below Target')}
                       </span>
                     </div>
 

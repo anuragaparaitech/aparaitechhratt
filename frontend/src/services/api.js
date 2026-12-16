@@ -2,7 +2,7 @@ import axios from 'axios'
 
 const getApiUrl = () => {
   if (import.meta.env.VITE_API_URL) {
-    return import.meta.env.VITE_API_URL
+    return String(import.meta.env.VITE_API_URL).trim().replace(/\/+$/, '')
   }
   
   if (typeof window !== 'undefined') {
@@ -38,10 +38,24 @@ export const API_URL = getApiUrl()
 
 const api = axios.create({
   baseURL: API_URL,
+  timeout: 65000, // Accommodates Render Free Tier cold-start wakeup cleanly
   headers: {
     'Content-Type': 'application/json'
   }
 })
+
+// Pre-warm Render Free Tier server in background when client loads
+let wakeUpTriggered = false
+export const wakeBackendServer = () => {
+  if (typeof window === 'undefined' || wakeUpTriggered) return
+  if (!API_URL || !API_URL.includes('onrender.com')) return
+  wakeUpTriggered = true
+  fetch(`${API_URL}/api/health`, { method: 'GET', mode: 'cors', cache: 'no-store' }).catch(() => {})
+}
+
+if (typeof window !== 'undefined') {
+  wakeBackendServer()
+}
 
 api.interceptors.request.use((config) => {
   let token = localStorage.getItem('aparaitech_token')
@@ -72,7 +86,18 @@ api.interceptors.request.use((config) => {
 
 api.interceptors.response.use((response) => {
   return response
-}, (error) => {
+}, async (error) => {
+  const originalRequest = error?.config
+  const isGet = (originalRequest?.method || '').toLowerCase() === 'get'
+  const status = error?.response?.status
+  const isRenderWakeError = !error.response || status === 502 || status === 503 || status === 504 || error.code === 'ECONNABORTED'
+
+  if (isGet && isRenderWakeError && originalRequest && !originalRequest._renderRetried && API_URL.includes('onrender.com')) {
+    originalRequest._renderRetried = true
+    await new Promise(resolve => setTimeout(resolve, 1500))
+    return api(originalRequest)
+  }
+
   if (error.response && error.response.status === 401) {
     console.warn('[Auth] Unauthorized request (401)! Clearing token and user session.')
     localStorage.removeItem('aparaitech_token')
@@ -565,6 +590,13 @@ export const leadsAPI = {
   // Admin: Delete lead
   deleteLead: async (id) => {
     const response = await api.delete(`/api/leads/${id}`)
+    return response.data
+  }
+}
+
+export const systemAPI = {
+  getHealth: async () => {
+    const response = await api.get('/api/health')
     return response.data
   }
 }

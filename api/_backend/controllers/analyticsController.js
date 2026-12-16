@@ -21,40 +21,46 @@ const getKolkataDateStr = () => {
 export const DEFAULT_BDA_CRITERIA = {
   1: {
     month: 1,
-    target: 42000,
-    targetConversions: 7,
-    belowTargetPercent: 26,
-    onTargetPercent: 36,
-    excessPercent: 8,
+    target: 0,
+    targetConversions: 0,
+    belowTargetPercent: 0,
+    onTargetPercent: 0,
+    excessPercent: 0,
     label: 'Month 1'
   },
   2: {
     month: 2,
-    target: 60000,
-    targetConversions: 10,
-    belowTargetPercent: 25,
-    onTargetPercent: 30,
-    excessPercent: 8,
+    target: 0,
+    targetConversions: 0,
+    belowTargetPercent: 0,
+    onTargetPercent: 0,
+    excessPercent: 0,
     label: 'Month 2'
   },
   3: {
     month: 3,
-    target: 72000,
-    targetConversions: 12,
-    belowTargetPercent: 25,
-    onTargetPercent: 30,
-    excessPercent: 8,
+    target: 0,
+    targetConversions: 0,
+    belowTargetPercent: 0,
+    onTargetPercent: 0,
+    excessPercent: 0,
     label: 'Month 3'
   },
   4: {
     month: 4,
-    target: 90000,
-    targetConversions: 15,
-    belowTargetPercent: 25,
-    onTargetPercent: 30,
-    excessPercent: 8,
+    target: 0,
+    targetConversions: 0,
+    belowTargetPercent: 0,
+    onTargetPercent: 0,
+    excessPercent: 0,
     label: 'Month 4+'
   }
+}
+
+const toNonNegNumber = (val, fallback = 0) => {
+  if (val === '' || val === null || val === undefined) return fallback
+  const n = Number(val)
+  return Number.isFinite(n) && n >= 0 ? n : fallback
 }
 
 export const getTenureMonthFromJoinDate = (joinDateStr) => {
@@ -72,12 +78,42 @@ export const getTenureMonthFromJoinDate = (joinDateStr) => {
 export const calculateBdaSalary = (revenue = 0, tenureMonth = 1, criteriaMap = DEFAULT_BDA_CRITERIA) => {
   const m = Math.min(Math.max(1, parseInt(tenureMonth, 10) || 1), 4)
   const rule = criteriaMap[m] || criteriaMap[String(m)] || DEFAULT_BDA_CRITERIA[m]
-  const target = Number(rule.target) || 42000
-  const belowRate = (Number(rule.belowTargetPercent) || 26) / 100
-  const onTargetRate = (Number(rule.onTargetPercent) || 36) / 100
-  const excessRate = (Number(rule.excessPercent) || 8) / 100
+  const target = toNonNegNumber(rule.target, 0)
+  const belowPct = toNonNegNumber(rule.belowTargetPercent, 0)
+  const onTargetPct = toNonNegNumber(rule.onTargetPercent, 0)
+  const excessPct = toNonNegNumber(rule.excessPercent, 0)
+
+  const belowRate = belowPct / 100
+  const onTargetRate = onTargetPct / 100
+  const excessRate = excessPct / 100
 
   const revNum = Math.max(0, Number(revenue) || 0)
+  const hasActiveRule = target > 0 || belowPct > 0 || onTargetPct > 0 || excessPct > 0
+
+  if (!hasActiveRule) {
+    return {
+      revenue: revNum,
+      target: 0,
+      tenureMonth: m,
+      rule,
+      isAchieved: false,
+      salary: 0,
+      breakdown: {
+        isAchieved: false,
+        notConfigured: true,
+        target: 0,
+        revenue: Math.round(revNum),
+        belowTargetPercent: 0,
+        onTargetPercent: 0,
+        excessPercent: 0,
+        baseSalary: 0,
+        excessBonus: 0,
+        totalSalary: 0,
+        formula: 'Criteria set to 0 (pending Admin configuration)'
+      }
+    }
+  }
+
   const isAchieved = revNum >= target
 
   let salary = 0
@@ -92,12 +128,12 @@ export const calculateBdaSalary = (revenue = 0, tenureMonth = 1, criteriaMap = D
       isAchieved: true,
       target,
       baseSalary: Math.round(baseSalary),
-      onTargetPercent: rule.onTargetPercent,
+      onTargetPercent: onTargetPct,
       excessRevenue: Math.round(excessRevenue),
-      excessPercent: rule.excessPercent,
+      excessPercent: excessPct,
       excessBonus: Math.round(excessBonus),
       totalSalary: Math.round(salary),
-      formula: `(₹${target.toLocaleString('en-IN')} × ${rule.onTargetPercent}%) + (₹${Math.round(excessRevenue).toLocaleString('en-IN')} × ${rule.excessPercent}%) = ₹${Math.round(salary).toLocaleString('en-IN')}`
+      formula: `(₹${target.toLocaleString('en-IN')} × ${onTargetPct}%) + (₹${Math.round(excessRevenue).toLocaleString('en-IN')} × ${excessPct}%) = ₹${Math.round(salary).toLocaleString('en-IN')}`
     }
   } else {
     salary = revNum * belowRate
@@ -105,9 +141,9 @@ export const calculateBdaSalary = (revenue = 0, tenureMonth = 1, criteriaMap = D
       isAchieved: false,
       target,
       revenue: Math.round(revNum),
-      belowTargetPercent: rule.belowTargetPercent,
+      belowTargetPercent: belowPct,
       totalSalary: Math.round(salary),
-      formula: `₹${Math.round(revNum).toLocaleString('en-IN')} × ${rule.belowTargetPercent}% = ₹${Math.round(salary).toLocaleString('en-IN')}`
+      formula: `₹${Math.round(revNum).toLocaleString('en-IN')} × ${belowPct}% = ₹${Math.round(salary).toLocaleString('en-IN')}`
     }
   }
 
@@ -202,17 +238,19 @@ export const getMyPerformance = async (req, res) => {
         const mKey = Math.min(Math.max(1, tenureMonth), 4)
         const rule = criteria[mKey] || criteria[String(mKey)] || DEFAULT_BDA_CRITERIA[mKey]
         
-        targetConversions = Number(rule.targetConversions) || 7
-        targetRevenue = Number(rule.target) || 42000
+        targetConversions = toNonNegNumber(rule.targetConversions, 0)
+        targetRevenue = toNonNegNumber(rule.target, 0)
         targetCalls = 500
         monthLabel = rule.label || `Month ${mKey}`
-        targetNote = `BDA + Dev ${monthLabel} Target: ₹${targetRevenue.toLocaleString('en-IN')} (${targetConversions} × ₹6,000)`
+        targetNote = targetRevenue > 0
+          ? `BDA + Dev ${monthLabel} Target: ₹${targetRevenue.toLocaleString('en-IN')} (${targetConversions} × ₹6,000)`
+          : `BDA + Dev ${monthLabel}: Monthly criteria currently set to ₹0`
       } else {
         const setting = await SystemSetting.findOne({ key: 'intern_monthly_target' })
         if (setting && setting.value) {
-          if (setting.value.targetConversions) targetConversions = Number(setting.value.targetConversions)
-          if (setting.value.targetRevenue !== undefined) targetRevenue = Number(setting.value.targetRevenue)
-          if (setting.value.targetCalls) targetCalls = Number(setting.value.targetCalls)
+          if (setting.value.targetConversions !== undefined) targetConversions = toNonNegNumber(setting.value.targetConversions, targetConversions)
+          if (setting.value.targetRevenue !== undefined) targetRevenue = toNonNegNumber(setting.value.targetRevenue, targetRevenue)
+          if (setting.value.targetCalls !== undefined) targetCalls = toNonNegNumber(setting.value.targetCalls, targetCalls)
           if (setting.value.note) targetNote = setting.value.note
         }
       }
@@ -220,8 +258,8 @@ export const getMyPerformance = async (req, res) => {
       console.warn('Target lookup notice:', sErr.message)
     }
 
-    const targetAchievedPercent = Math.min(100, Math.round((monthlyRevenue / targetRevenue) * 100))
-    const targetConversionsAchievedPercent = Math.min(100, Math.round((monthlyConversions / targetConversions) * 100))
+    const targetAchievedPercent = targetRevenue > 0 ? Math.min(100, Math.round((monthlyRevenue / targetRevenue) * 100)) : 0
+    const targetConversionsAchievedPercent = targetConversions > 0 ? Math.min(100, Math.round((monthlyConversions / targetConversions) * 100)) : 0
 
     // Last 7 days trend
     const recentReports = await DailyReport.find({
@@ -492,6 +530,23 @@ export const getRevenueTracker = async (req, res) => {
       { $sort: { _id: 1 } }
     ])
 
+    // Load current persisted BDA tenure criteria (expose percentages only to admin/hr)
+    const criteriaSetting = await SystemSetting.findOne({ key: 'bda_salary_criteria' })
+    const criteria = criteriaSetting && criteriaSetting.value
+      ? { ...DEFAULT_BDA_CRITERIA, ...criteriaSetting.value }
+      : DEFAULT_BDA_CRITERIA
+    const isAdminOrHr = req.user?.role === 'admin' || req.user?.role === 'hr'
+    const benchmarkTargets = {}
+    for (const m of [1, 2, 3, 4]) {
+      const rule = criteria[m] || criteria[String(m)] || DEFAULT_BDA_CRITERIA[m]
+      benchmarkTargets[m] = {
+        month: m,
+        label: rule.label || (m === 4 ? 'Month 4+' : `Month ${m}`),
+        target: toNonNegNumber(rule.target, 0),
+        targetConversions: toNonNegNumber(rule.targetConversions, 0)
+      }
+    }
+
     return res.status(200).json({
       success: true,
       data: {
@@ -507,6 +562,8 @@ export const getRevenueTracker = async (req, res) => {
             fullRate: 6000
           }
         },
+        criteria: isAdminOrHr ? criteria : null,
+        benchmarkTargets,
         employeeBreakdown: employeeRevenue,
         teamBreakdown: teamRevenue,
         monthlyTrends: monthlyTrends.map(m => ({
@@ -772,24 +829,28 @@ export const updateBdaSalaryCriteria = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Only admin can configure BDA salary criteria' })
     }
 
-    const { criteria } = req.body
-    if (!criteria || typeof criteria !== 'object') {
+    const { criteria, reset } = req.body
+    if (!reset && (!criteria || typeof criteria !== 'object')) {
       return res.status(400).json({ success: false, message: 'Invalid criteria data provided' })
     }
 
-    // Merge with defaults to ensure valid schema
-    const updatedCriteria = { ...DEFAULT_BDA_CRITERIA }
+    // Merge with defaults to ensure valid schema while preserving explicit 0 values
+    const updatedCriteria = {}
     for (const m of [1, 2, 3, 4]) {
-      if (criteria[m]) {
+      const defRule = DEFAULT_BDA_CRITERIA[m]
+      const incoming = !reset ? (criteria[m] || criteria[String(m)]) : null
+      if (incoming && typeof incoming === 'object') {
         updatedCriteria[m] = {
           month: m,
-          target: Math.max(0, parseInt(criteria[m].target, 10) || DEFAULT_BDA_CRITERIA[m].target),
-          targetConversions: Math.max(0, parseInt(criteria[m].targetConversions, 10) || DEFAULT_BDA_CRITERIA[m].targetConversions),
-          belowTargetPercent: Math.max(0, parseFloat(criteria[m].belowTargetPercent) || DEFAULT_BDA_CRITERIA[m].belowTargetPercent),
-          onTargetPercent: Math.max(0, parseFloat(criteria[m].onTargetPercent) || DEFAULT_BDA_CRITERIA[m].onTargetPercent),
-          excessPercent: Math.max(0, parseFloat(criteria[m].excessPercent) || DEFAULT_BDA_CRITERIA[m].excessPercent),
-          label: criteria[m].label || DEFAULT_BDA_CRITERIA[m].label
+          target: Math.round(toNonNegNumber(incoming.target, defRule.target)),
+          targetConversions: Math.round(toNonNegNumber(incoming.targetConversions, defRule.targetConversions)),
+          belowTargetPercent: toNonNegNumber(incoming.belowTargetPercent, defRule.belowTargetPercent),
+          onTargetPercent: toNonNegNumber(incoming.onTargetPercent, defRule.onTargetPercent),
+          excessPercent: toNonNegNumber(incoming.excessPercent, defRule.excessPercent),
+          label: incoming.label || defRule.label
         }
+      } else {
+        updatedCriteria[m] = { ...defRule }
       }
     }
 

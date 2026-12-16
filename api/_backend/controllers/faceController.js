@@ -4,7 +4,8 @@ import { fileURLToPath } from 'url'
 import Employee from '../models/Employee.js'
 import Attendance from '../models/Attendance.js'
 
-const isServerless = process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const isServerless = process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || Boolean(process.env.NOW_REGION)
 const FACE_UPLOADS_DIR = isServerless
   ? path.join('/tmp', 'face-uploads')
   : path.join(__dirname, '..', 'face-uploads')

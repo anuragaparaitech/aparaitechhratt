@@ -843,77 +843,86 @@ function CompanyDashboard({ currentUser, onNavigate, showToast, unreadMessagesCo
           </button>
         </div>
 
-        {/* Dynamic Target Metrics Grid */}
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-          gap: '1rem'
-        }}>
-          {/* Target Conversions */}
-          <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: '700', color: '#64748b', textTransform: 'uppercase' }}>Target Conversions</span>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginTop: '4px' }}>
-              <span style={{ fontSize: '1.4rem', fontWeight: '900', color: '#0f172a' }}>{performance?.monthly?.totalConversions || 0}</span>
-              <span style={{ fontSize: '0.9rem', fontWeight: '700', color: '#64748b' }}>/ {performance?.targets?.targetConversions || 10}</span>
-            </div>
-            <div style={{ fontSize: '0.72rem', color: '#2563eb', fontWeight: '600', marginTop: '2px' }}>
-              Goal: {performance?.targets?.targetConversions || 10} product enrollments
-            </div>
-          </div>
-
-          {/* Target Revenue */}
-          <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: '700', color: '#64748b', textTransform: 'uppercase' }}>Target Revenue</span>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginTop: '4px' }}>
-              <span style={{ fontSize: '1.4rem', fontWeight: '900', color: '#16a34a' }}>₹{(performance?.monthly?.totalRevenue || 0).toLocaleString('en-IN')}</span>
-              <span style={{ fontSize: '0.85rem', fontWeight: '700', color: '#64748b' }}>/ ₹{(performance?.targets?.targetRevenue || ((performance?.targets?.targetConversions || 10) * 6000)).toLocaleString('en-IN')}</span>
-            </div>
-            <div style={{ fontSize: '0.72rem', color: '#16a34a', fontWeight: '600', marginTop: '2px' }}>
-              Admin set monthly revenue benchmark
-            </div>
-          </div>
-
-          {/* Target Calls */}
-          <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-            <span style={{ fontSize: '0.75rem', fontWeight: '700', color: '#64748b', textTransform: 'uppercase' }}>Target Connected Calls</span>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginTop: '4px' }}>
-              <span style={{ fontSize: '1.4rem', fontWeight: '900', color: '#0f172a' }}>{performance?.monthly?.totalCalls || 0}</span>
-              <span style={{ fontSize: '0.9rem', fontWeight: '700', color: '#64748b' }}>/ {performance?.targets?.targetCalls || 500}</span>
-            </div>
-            <div style={{ fontSize: '0.72rem', color: '#7c3aed', fontWeight: '600', marginTop: '2px' }}>
-              Active calling outreach requirement
-            </div>
-          </div>
-        </div>
-
-        {/* Target Progress Bar */}
-        <div style={{ background: '#f8fafc', borderRadius: '14px', padding: '14px 16px', border: '1px solid #e2e8f0' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '8px' }}>
-            <span style={{ fontWeight: '700', color: '#334155' }}>
-              Monthly Benchmark Progress: {performance?.monthly?.totalConversions || 0} of {performance?.targets?.targetConversions || 10} Conversions
-            </span>
-            <span style={{ fontWeight: '800', color: '#2563eb' }}>
-              {Math.min(100, Math.round(((performance?.monthly?.totalConversions || 0) / (performance?.targets?.targetConversions || 10)) * 100))}% Completed
-            </span>
-          </div>
-          <div style={{
-            height: '12px',
-            borderRadius: '6px',
-            background: '#e2e8f0',
-            overflow: 'hidden'
-          }}>
+        {/* Dynamic Target Metrics Grid & Progress Bar */}
+        {(() => {
+          const convTarget = performance?.targets?.targetConversions ?? 0
+          const revTarget = performance?.targets?.targetRevenue ?? (convTarget * 6000)
+          const callsTarget = performance?.targets?.targetCalls ?? 500
+          const curConvs = performance?.monthly?.totalConversions || 0
+          const convProgressPct = convTarget > 0 ? Math.min(100, Math.round((curConvs / convTarget) * 100)) : 0
+          return (<>
             <div style={{
-              height: '100%',
-              width: `${Math.min(100, Math.round(((performance?.monthly?.totalConversions || 0) / (performance?.targets?.targetConversions || 10)) * 100))}%`,
-              background: 'linear-gradient(90deg, #2563eb, #10b981)',
-              borderRadius: '6px',
-              transition: 'width 0.5s ease-out'
-            }} />
-          </div>
-          <div style={{ fontSize: '0.76rem', color: '#64748b', marginTop: '8px' }}>
-            📌 1 Product Conversion = ₹6,000 Revenue (split as ₹1,500 1st Onboarding + ₹4,500 Finalize). Keep submitting verified daily reports to update your progress.
-          </div>
-        </div>
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+              gap: '1rem'
+            }}>
+              {/* Target Conversions */}
+              <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                <span style={{ fontSize: '0.75rem', fontWeight: '700', color: '#64748b', textTransform: 'uppercase' }}>Target Conversions</span>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginTop: '4px' }}>
+                  <span style={{ fontSize: '1.4rem', fontWeight: '900', color: '#0f172a' }}>{curConvs}</span>
+                  <span style={{ fontSize: '0.9rem', fontWeight: '700', color: '#64748b' }}>/ {convTarget}</span>
+                </div>
+                <div style={{ fontSize: '0.72rem', color: '#2563eb', fontWeight: '600', marginTop: '2px' }}>
+                  Goal: {convTarget} product enrollments
+                </div>
+              </div>
+
+              {/* Target Revenue */}
+              <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                <span style={{ fontSize: '0.75rem', fontWeight: '700', color: '#64748b', textTransform: 'uppercase' }}>Target Revenue</span>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginTop: '4px' }}>
+                  <span style={{ fontSize: '1.4rem', fontWeight: '900', color: '#16a34a' }}>₹{(performance?.monthly?.totalRevenue || 0).toLocaleString('en-IN')}</span>
+                  <span style={{ fontSize: '0.85rem', fontWeight: '700', color: '#64748b' }}>/ ₹{revTarget.toLocaleString('en-IN')}</span>
+                </div>
+                <div style={{ fontSize: '0.72rem', color: '#16a34a', fontWeight: '600', marginTop: '2px' }}>
+                  Admin set monthly revenue benchmark
+                </div>
+              </div>
+
+              {/* Target Calls */}
+              <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                <span style={{ fontSize: '0.75rem', fontWeight: '700', color: '#64748b', textTransform: 'uppercase' }}>Target Connected Calls</span>
+                <div style={{ display: 'flex', alignItems: 'baseline', gap: '6px', marginTop: '4px' }}>
+                  <span style={{ fontSize: '1.4rem', fontWeight: '900', color: '#0f172a' }}>{performance?.monthly?.totalCalls || 0}</span>
+                  <span style={{ fontSize: '0.9rem', fontWeight: '700', color: '#64748b' }}>/ {callsTarget}</span>
+                </div>
+                <div style={{ fontSize: '0.72rem', color: '#7c3aed', fontWeight: '600', marginTop: '2px' }}>
+                  Active calling outreach requirement
+                </div>
+              </div>
+            </div>
+
+            {/* Target Progress Bar */}
+            <div style={{ background: '#f8fafc', borderRadius: '14px', padding: '14px 16px', border: '1px solid #e2e8f0' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.85rem', marginBottom: '8px' }}>
+                <span style={{ fontWeight: '700', color: '#334155' }}>
+                  Monthly Benchmark Progress: {curConvs} of {convTarget} Conversions
+                </span>
+                <span style={{ fontWeight: '800', color: '#2563eb' }}>
+                  {convProgressPct}% Completed
+                </span>
+              </div>
+              <div style={{
+                height: '12px',
+                borderRadius: '6px',
+                background: '#e2e8f0',
+                overflow: 'hidden'
+              }}>
+                <div style={{
+                  height: '100%',
+                  width: `${convProgressPct}%`,
+                  background: 'linear-gradient(90deg, #2563eb, #10b981)',
+                  borderRadius: '6px',
+                  transition: 'width 0.5s ease-out'
+                }} />
+              </div>
+              <div style={{ fontSize: '0.76rem', color: '#64748b', marginTop: '8px' }}>
+                📌 1 Product Conversion = ₹6,000 Revenue (split as ₹1,500 1st Onboarding + ₹4,500 Finalize). Keep submitting verified daily reports to update your progress.
+              </div>
+            </div>
+          </>)
+        })()}
 
           <div style={{ marginTop: '16px', display: 'flex', gap: '10px' }}>
             <button

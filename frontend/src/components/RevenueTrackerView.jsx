@@ -252,25 +252,35 @@ function RevenueTrackerView({ currentUser, showToast }) {
           gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
           gap: '12px'
         }}>
-          {[
-            { label: 'Month 1', target: '₹42,000', convs: '7 Convs', onTarget: '36%', below: '26%', excess: '+8%' },
-            { label: 'Month 2', target: '₹60,000', convs: '10 Convs', onTarget: '30%', below: '25%', excess: '+8%' },
-            { label: 'Month 3', target: '₹72,000', convs: '12 Convs', onTarget: '30%', below: '25%', excess: '+8%' },
-            { label: 'Month 4+', target: '₹90,000', convs: '15 Convs', onTarget: '30%', below: '25%', excess: '+8%' }
-          ].map((item, idx) => (
-            <div key={idx} style={{ background: '#f8fafc', padding: '12px 14px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                <strong style={{ color: '#064e3b', fontSize: '0.85rem' }}>{item.label}</strong>
-                <span style={{ fontSize: '0.72rem', color: '#2563eb', fontWeight: '800' }}>{item.convs}</span>
+          {[1, 2, 3, 4].map((m) => {
+            const adminRule = revenueData?.criteria?.[m] || revenueData?.criteria?.[String(m)]
+            const bench = revenueData?.benchmarkTargets?.[m] || revenueData?.benchmarkTargets?.[String(m)]
+            const rule = adminRule || bench || { label: m === 4 ? 'Month 4+' : `Month ${m}`, target: 0, targetConversions: 0 }
+            const targetRev = Number(rule.target) || 0
+            const targetConvs = Number(rule.targetConversions) || 0
+            const showPercents = Boolean(adminRule)
+
+            return (
+              <div key={m} style={{ background: '#f8fafc', padding: '12px 14px', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+                  <strong style={{ color: '#064e3b', fontSize: '0.85rem' }}>{rule.label || (m === 4 ? 'Month 4+' : `Month ${m}`)}</strong>
+                  <span style={{ fontSize: '0.72rem', color: '#2563eb', fontWeight: '800' }}>{targetConvs} Convs</span>
+                </div>
+                <div style={{ fontSize: '1.25rem', fontWeight: '900', color: '#0a192f', marginBottom: '6px' }}>
+                  ₹{targetRev.toLocaleString('en-IN')}
+                </div>
+                {showPercents ? (
+                  <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                    On-target: <strong style={{ color: '#059669' }}>{Number(adminRule.onTargetPercent) || 0}%</strong> • Below: <strong style={{ color: '#dc2626' }}>{Number(adminRule.belowTargetPercent) || 0}%</strong> • Excess: <strong style={{ color: '#d97706' }}>+{Number(adminRule.excessPercent) || 0}%</strong>
+                  </div>
+                ) : (
+                  <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
+                    {targetRev > 0 ? 'Admin set monthly milestone' : 'Monthly criteria currently set to ₹0'}
+                  </div>
+                )}
               </div>
-              <div style={{ fontSize: '1.25rem', fontWeight: '900', color: '#0a192f', marginBottom: '6px' }}>
-                {item.target}
-              </div>
-              <div style={{ fontSize: '0.72rem', color: '#64748b' }}>
-                On-target: <strong style={{ color: '#059669' }}>{item.onTarget}</strong> • Below: <strong style={{ color: '#dc2626' }}>{item.below}</strong> • Excess: <strong style={{ color: '#d97706' }}>{item.excess}</strong>
-              </div>
-            </div>
-          ))}
+            )
+          })}
         </div>
       </div>
 

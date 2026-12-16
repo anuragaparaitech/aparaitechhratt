@@ -268,7 +268,7 @@ function PerformanceDashboard({ currentUser, showToast }) {
                 Monthly Product Conversions
               </div>
               <div style={{ fontSize: '2.4rem', fontWeight: '900', color: '#ffffff', margin: '6px 0' }}>
-                {monthlyConvs} <span style={{ fontSize: '1rem', color: '#93c5fd', fontWeight: '500' }}>/ 10 Target</span>
+                {monthlyConvs} <span style={{ fontSize: '1rem', color: '#93c5fd', fontWeight: '500' }}>/ {perfData?.targets?.targetConversions ?? 0} Target</span>
               </div>
               <div style={{ fontSize: '0.82rem', color: '#cbd5e1', marginBottom: '12px' }}>
                 Target Completion: <strong>{targetPercent}%</strong>
