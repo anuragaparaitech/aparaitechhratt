@@ -18,7 +18,7 @@ const getApiUrl = () => {
     )
 
     if (isNativeOrContainer) {
-      return 'https://aparaitechhratt.vercel.app'
+      return 'https://aparaitechhratt-2.onrender.com'
     }
 
     // If on Vite dev server (e.g. localhost:3000 or localhost:5173), use relative path to allow Vite proxy
@@ -27,11 +27,11 @@ const getApiUrl = () => {
       return ''
     }
 
-    // Default for web deployment (Vercel or custom domain)
-    return 'https://aparaitechhratt.vercel.app'
+    // Default for web deployment (Vercel or custom domain) -> Live Render Free Backend
+    return 'https://aparaitechhratt-2.onrender.com'
   }
 
-  return 'https://aparaitechhratt.vercel.app'
+  return 'https://aparaitechhratt-2.onrender.com'
 }
 
 export const API_URL = getApiUrl()
@@ -98,7 +98,9 @@ api.interceptors.response.use((response) => {
     return api(originalRequest)
   }
 
-  if (error.response && error.response.status === 401) {
+  const reqUrl = String(originalRequest?.url || '')
+  const isLoginRequest = reqUrl.includes('/api/auth/login') || reqUrl.includes('/api/auth/passcode-login')
+  if (error.response && error.response.status === 401 && !isLoginRequest) {
     console.warn('[Auth] Unauthorized request (401)! Clearing token and user session.')
     localStorage.removeItem('aparaitech_token')
     localStorage.removeItem('aparaitech_current_user')
@@ -114,8 +116,9 @@ export const authAPI = {
     const response = await api.post('/api/auth/login', { email, password })
     return response.data
   },
-  passcodeLogin: async (passcode) => {
-    const response = await api.post('/api/auth/passcode-login', { passcode })
+  passcodeLogin: async (email, passcode) => {
+    const payload = passcode !== undefined ? { email, passcode } : { passcode: email }
+    const response = await api.post('/api/auth/passcode-login', payload)
     return response.data
   },
   forgotPassword: async (email) => {

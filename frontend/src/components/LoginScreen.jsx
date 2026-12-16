@@ -70,12 +70,7 @@ function LoginScreen({ onLogin, showToast }) {
 
     setLoading(true)
     try {
-      const response = await fetch('/api/auth/passcode-login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: passcodeEmail.trim(), passcode })
-      })
-      const data = await response.json()
+      const data = await authAPI.passcodeLogin(passcodeEmail.trim(), passcode)
 
       if (data.success && data.user) {
         if (data.token) localStorage.setItem('aparaitech_token', data.token)
@@ -86,7 +81,8 @@ function LoginScreen({ onLogin, showToast }) {
       }
     } catch (err) {
       console.error('Passcode login error:', err)
-      showToast(`❌ ${err.message || 'Passcode login failed'}`, '#dc2626')
+      const errorMsg = err.response?.data?.message || err.message || 'Invalid 4-digit passcode PIN'
+      showToast(`❌ ${errorMsg}`, '#dc2626')
     } finally {
       setLoading(false)
     }
